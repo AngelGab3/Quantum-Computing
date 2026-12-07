@@ -36,6 +36,25 @@ venv.bak/
 .ipynb_checkpoints
 */.ipynb_checkpoints/*
 
+# Test & Tooling Caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# LaTeX build artifacts (keep compiled .pdf files)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.bbl
+*.blg
+*.nav
+*.snm
+*.vrb
+
 # IDEs and Editors
 .vscode/
 .idea/

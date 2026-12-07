@@ -1,112 +1,71 @@
 <div align="center">
 
-# Quantum Computing
-### *A Personal Learning Journey from Theoretical Foundations to NISQ Reality*
+# Quantum Computing (`qclab`)
+### *From Physical-Mathematical Rigor and Custom Tensor Engines to NISQ & QML Reality*
 
-[![Author](https://img.shields.io/badge/Author-Gabriel_Velázquez-0052CC?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AngelGab3)
-[![Python](https://img.shields.io/badge/Python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Qiskit](https://img.shields.io/badge/Qiskit-1.0+-6929C4?style=for-the-badge&logo=qiskit&logoColor=white)](https://qiskit.org/)
-[![Cirq](https://img.shields.io/badge/Google_Cirq-1.3+-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://quantumai.google/cirq)
-[![Jupyter](https://img.shields.io/badge/Jupyter-Notebooks-F37626?style=for-the-badge&logo=jupyter&logoColor=white)](https://jupyter.org/)
+[![Author](https://img.shields.io/badge/Author-Gabriel_Velázquez-007F8C?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AngelGab3)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Qiskit](https://img.shields.io/badge/Qiskit-1.x%2F2.x-6929C4?style=for-the-badge&logo=qiskit&logoColor=white)](https://qiskit.org/)
+[![PennyLane](https://img.shields.io/badge/PennyLane-QML-007F8C?style=for-the-badge)](https://pennylane.ai/)
+[![Cirq](https://img.shields.io/badge/Google_Cirq-Stim-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://quantumai.google/cirq)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
 **Language / Idioma:** [English (Current)](README.md) &nbsp;|&nbsp; [Español](README.es.md)
 
----
-
 </div>
 
-## Overview
+---
 
-This repository documents my personal quantum computing learning journey, study notes, and research implementations
+## Philosophy: The «Triad of Rigor» & *Earn the Abstraction*
 
-The project is structured to track progression from fundamental quantum physics and mathematical formalism (Hilbert spaces, Dirac bra-ket algebra, tensor products) into hands-on quantum software engineering across two major quantum platforms:
-* **IBM Qiskit**: Analytical derivations, reduced density matrix representations on the Bloch sphere, realistic NISQ hardware noise modeling ($T_1, T_2$, gate depolarization), state tomography, and circuit transpilation for physical superconducting quantum devices.
-* **Google Cirq**: Algorithmic prototyping, quantum random number generation (QRNG) with rejection sampling, empirical validation of Born's rule convergence, and parametric teleportation.
+This repository documents a personal mastery-based study and research program in quantum computing, quantum information, and quantum machine learning. Every unit follows a strict three-stage loop:
 
-The repository also includes the slide deck from the introductory workshop *"Una Brevísima Introducción a la Computación Cuántica"* (Verano STEM UDLAP 2026), delivered collaboratively with Martha Heredia and Rosh Guadiana.
+1. **Obstruction & Formalism (`notes/`):** LaTeX lecture notes built around guided discovery (*productive failure* before formal definitions).
+2. **Custom Engine (`src/qclab/` + `tests/` — *Quantum TDD*):** Core linear algebra, open-system channels, and geometric metrics are implemented from scratch in `NumPy`/`SciPy` and verified against physical invariants (`pytest`) *before* calling high-level SDK abstractions.
+3. **Modern SDK Engineering & NISQ Reality:**
+   - **Qiskit 1.x/2.x:** Circuits, Primitives (`SamplerV2`, `EstimatorV2`), `PassManager` transpilation, dynamic circuits (`if_test`), and $T_1/T_2$ noise modeling.
+   - **PennyLane:** Differentiable quantum programming, parameter-shift gradients, and Quantum Natural Gradient (`Fubini-Study` metric tensor).
+   - **Cirq & Stim:** Cross-framework validation and Clifford/surface-code error correction.
 
 ---
 
-## Repository Structure
+## Repository Architecture
 
 ```text
 Quantum-Computing/
-├── qiskit/        # IBM Qiskit study notebooks and NISQ hardware experiments
-├── cirq/          # Google Cirq algorithmic implementations and simulations
-├── slides/        # Workshop slides (co-authored for Verano STEM UDLAP 2026)
-├── requirements.txt
-├── .gitignore
-├── LICENSE
-├── README.md      # English portal documentation
-└── README.es.md   # Documentación general en español
+├── pyproject.toml                       # Editable package `qclab` & reproducible dependencies
+├── docs/
+│   ├── ROADMAP.md                       # Full curriculum (M01–M05), bibliography & flagship projects
+│   └── CONVENTIONS.md                   # Endianness bridge (qclab vs Qiskit), signs & metrics
+├── notes/
+│   ├── common/                          # LaTeX style (`qc_notes.sty`, `qc_macros.sty` — Quantum Turquoise)
+│   └── 00_Fase0_Convenciones_y_Visualizacion/
+├── src/qclab/                           # Reusable Python engine & unified visualization (`viz.py`)
+├── tests/                               # Physical-invariant Quantum TDD test suites (`pytest`)
+├── 01_foundations_and_open_systems/     # SU(2)->SO(3), Bloch ball, Kraus/Choi, tomography, dynamic teleportation
+├── 02_canonical_algorithms/             # Oracles, Grover in SO(2), QFT, QPE, Trotter-Suzuki
+├── 03_variational_and_nisq/             # Jordan-Wigner, VQE, QAOA, ZNE & readout mitigation
+├── 04_quantum_machine_learning/         # Quantum kernels, Fourier PQC theory, QNG & Barren Plateaus
+├── 05_error_correction/                 # Stabilizers in F_2^{2n}, Shor/Steane, surface codes (Stim)
+├── projects/                            # 4 capstone research projects
+├── workshops/                           # Outreach decks (Verano STEM UDLAP 2026)
+└── legacy/                              # Archived exploratory notebooks prior to refactor
 ```
 
 ---
 
-## Directory Modules
+## Quickstart
 
-### 1. [IBM Qiskit Track](qiskit/)
-Personal study notes emphasizing theoretical depth, mathematical rigor, and realistic physical device modeling:
-* [`First_Steps.ipynb`](qiskit/First_Steps.ipynb): Entangled Bell state $\vert\Phi^+\rangle$ evolution, Bloch multivectors for entangled subsystems, custom noise modeling based on IBM's `ibmq_lima`, state tomography, fidelity analysis, and transpilation targeting physical basis gates $\{cx, id, rz, sx, x\}$.
-* [`Quantum_Teleportation.ipynb`](qiskit/Quantum_Teleportation.ipynb): Complete analytical derivation and quantum circuit implementation of the 3-qubit teleportation protocol with conditional Pauli corrections.
-* Module documentation: [qiskit/README.md](qiskit/README.md).
-
-### 2. [Google Cirq Track](cirq/)
-Algorithmic prototyping, quantum measurement statistics, and simulation workflows using Google Cirq:
-* [`Bell_State_with_Cirq.ipynb`](cirq/Bell_State_with_Cirq.ipynb): EPR pair preparation on linear register qubits `cirq.LineQubit`.
-* [`Hadamard_Transform_with_Cirq.ipynb`](cirq/Hadamard_Transform_with_Cirq.ipynb): Single-qubit superposition on a 2D grid qubit `cirq.GridQubit`.
-* [`Measurement_Convergence_with_Cirq.ipynb`](cirq/Measurement_Convergence_with_Cirq.ipynb): Empirical confirmation of the Law of Large Numbers for Born rule probabilities across $N \in [10, 1000]$ shots.
-* [`Quantum_Number_Generator_with_Cirq.ipynb`](cirq/Quantum_Number_Generator_with_Cirq.ipynb): True Quantum Random Number Generator (QRNG) for arbitrary intervals using logarithmic qubit allocation and rejection sampling.
-* [`Quantum_Teleportation_with_Cirq.ipynb`](cirq/Quantum_Teleportation_with_Cirq.ipynb): Parametric state teleportation with feedforward measurement corrections.
-* Module documentation: [cirq/README.md](cirq/README.md).
-
-### 3. [Workshop Slides](slides/)
-The 57-slide presentation deck *"Una Brevísima Introducción a la Computación Cuántica"* presented at Verano STEM UDLAP 2026.
-* Presenters: Gabriel Velázquez, Martha Heredia, Rosh Guadiana.
-* Syllabus and section breakdown: [slides/README.md](slides/README.md).
-
----
-
-## Quickstart & Installation
-
-### 1. Clone Repository and Set Up Environment
 ```bash
 git clone https://github.com/AngelGab3/Quantum-Computing.git
 cd Quantum-Computing
 
 python3 -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\Activate.ps1
+source .venv/bin/activate
+pip install -e ".[dev]"
+
+# Run physical-invariant test suite
+pytest -v
 ```
 
-### 2. Install Dependencies
-```bash
-pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-### 3. Launch Notebooks
-```bash
-jupyter lab
-# or
-jupyter notebook
-```
-
----
-
-## Authors & Collaborators
-
-* **Gabriel Velázquez** — *Lic. en Física*  
-  Repository author, research notebooks, and circuit implementations.
-
-### Workshop Collaborators (Lecture Slides)
-* **Martha Heredia** — *Ing. en Sistemas Computacionales*  
-  Co-author and co-instructor for the workshop presentation *'Una Brevísima Introducción a la Computación Cuántica'* ([`slides/`](slides/)).
-* **Rosh Guadiana** — *Ing. Biomédica*  
-  Co-author and co-instructor for the workshop presentation *'Una Brevísima Introducción a la Computación Cuántica'* ([`slides/`](slides/)).
-
----
-
-## License
-
-This project is open-source under the [MIT License](LICENSE).
+For full curriculum details, bibliography, and mathematical conventions, see [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md).

@@ -1,0 +1,197 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{../common/qc_notes}
+\usepackage{../common/qc_macros}
+
+\begin{document}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{8pt}
+\color{blackmain}
+
+\lectureheader{FASE 0}{CONVENCIONES Y VISUALIZACIÓN}{Orden Tensorial, Geometría de Fase y Bola de Bloch}{Fundamentos matemático-computacionales para construir \texttt{src/qclab/viz.py} desde primeros principios}
+
+% =====================================================================
+\manualsection[1. Orden Tensorial y Endianness]{1. El Problema del Orden Tensorial: ¿Dónde Vive $q_0$?}
+
+Antes de escribir una sola línea de código para manipular estados compuestos o matrices de densidad, debemos resolver una ambigüedad silenciosa que provoca más errores de implementación que cualquier algoritmo avanzado: el orden de indexación de los productos tensoriales.
+
+\begin{discoverybox}{Quiebre de Convención: ¿Qué produce $\mathrm{CNOT}_{0\to 1}$ sobre el estado con $q_0 = \ket{1}$ y $q_1 = \ket{0}$?}
+Considera dos qubits físicos etiquetados $q_0$ (control) y $q_1$ (objetivo). Preparamos $q_0$ en $\ket{1}$ y $q_1$ en $\ket{0}$, y aplicamos $\mathrm{CNOT}$ controlado por $q_0$ sobre $q_1$:
+\begin{enumerate}
+    \item Escribe el vector columna de $\ket{q_0} \ox \ket{q_1}$ y verifica qué fila de $\C^4$ vale $1$ bajo la base ordenada $\{\ket{00}, \ket{01}, \ket{10}, \ket{11}\}$. Construye la matriz $4\times 4$ de $\mathrm{CNOT}_{0\to 1}$ en esta base.
+    \item Repite el ejercicio escribiendo la base ordenada con el orden inverso $\ket{q_1} \ox \ket{q_0}$ (convención de lectura binaria de IBM Qiskit: $\ket{q_1 q_0}$). ¿Qué fila ocupa ahora el estado inicial y cuál es la nueva matriz $4\times 4$?
+\end{enumerate}
+\end{discoverybox}
+
+Al contrastar ambos cálculos aparece la fuente exacta de discrepancia entre los textos de física y el software de IBM:
+\begin{itemize}
+    \item En la convención \term{big-endian} (Nielsen \& Chuang, PennyLane, Cirq y el motor interno de \texttt{qclab}), el qubit $q_0$ ocupa el factor tensorial más significativo: un ket de $n$ qubits se ordena $\ket{q_0 q_1 \dots q_{n-1}}$, cuyo índice entero es $k = \sum_{m=0}^{n-1} q_m 2^{n-1-m}$.
+    \item En la convención \term{little-endian} (Qiskit \texttt{Statevector}, \texttt{DensityMatrix}, \texttt{Operator}), el qubit $q_0$ ocupa el bit menos significativo: $\ket{q_{n-1} \dots q_1 q_0}$, con índice $k_{\text{Qiskit}} = \sum_{m=0}^{n-1} q_m 2^{m}$.
+\end{itemize}
+
+\begin{theorembox}{Puente Dual de Endianness (\texttt{qclab} $\leftrightarrow$ Qiskit)}
+Para un tensor de $n$ qubits $T_{i_0 i_1 \dots i_{n-1}}$ en representación big-endian (\texttt{qclab}), la representación little-endian en Qiskit se obtiene exactamente invirtiendo el orden de los $n$ ejes binarios de $2\times \dots \times 2$ (permutación $\pi(m) = n-1-m$):
+\[
+\eqbox{\ket{\Psi}_{\text{Qiskit}} = \operatorname{vec}\!\big( \operatorname{reshape}(\ket{\Psi}_{\text{qclab}}, \underbrace{2,\dots,2}_{n})^{\top_{(n-1,\dots,0)}} \big).}
+\]
+En operadores $\rho \in \C^{2^n \times 2^n}$, la inversión se aplica simultáneamente a los $n$ ejes de fila y a los $n$ ejes de columna.
+\end{theorembox}
+
+% =====================================================================
+\manualsection[2. Ceguera de Fase y Matriz de Densidad]{2. Ceguera de Fase de los Histogramas y Geometría de $\rho$}
+
+Cuando ejecutamos un circuito y graficamos un histograma de conteos en la base computacional $\{\ket{0}, \ket{1}\}^{\ox n}$, estamos proyectando toda la geometría compleja del estado cuántico sobre su diagonal real.
+
+\begin{discoverybox}{Experimento Mental: Tres estados indistinguibles bajo medición en $Z$}
+Considera los tres estados de $1$ qubit siguientes:
+\[
+\ket{+} = \frac{\ket{0} + \ket{1}}{\sqrt{2}}, \qquad
+\ket{-} = \frac{\ket{0} - \ket{1}}{\sqrt{2}}, \qquad
+\rho_{\text{mix}} = \frac{1}{2}\ketbra{0}{0} + \frac{1}{2}\ketbra{1}{1}.
+\]
+\begin{enumerate}
+    \item Calcula la distribución de probabilidades $(P(0), P(1))$ al medir cada uno en la base computacional $\{\ket{0}, \ket{1}\}$.
+    \item Escribe explícitamente la matriz $2\times 2$ del proyector $\ketbra{\psi}{\psi}$ para $\ket{+}$ y $\ket{-}$, y compárala con $\rho_{\text{mix}}$. ¿Qué elementos matriciales distinguen la interferencia constructiva, la interferencia destructiva y la mezcla clásica incoherente?
+\end{enumerate}
+\end{discoverybox}
+
+Los histogramas de probabilidades son ciegos a las \term{coherencias} fuera de la diagonal $\rho_{jk}$ ($j \neq k$) y a su fase relativa $\varphi_{jk} = \arg(\rho_{jk}) \in (-\pi, \pi]$. Un sistema visual digno de física cuántica debe representar simultáneamente las dos caras de cada entrada compleja $\rho_{jk} = \lvert\rho_{jk}\rvert e^{i\varphi_{jk}}$:
+\begin{itemize}
+    \item \textbf{Magnitud $\lvert\rho_{jk}\rvert \in [0, 1]$:} codificada en el área de un cuadrado tipo Hinton (las entradas nulas desaparecen limpiamente).
+    \item \textbf{Fase $\varphi_{jk} \in (-\pi, \pi]$:} codificada mediante un mapa cromático cíclico continuo donde $\varphi = -\pi$ y $\varphi = +\pi$ se unen sin discontinuidad visual, enmascarando a cero toda fase donde $\lvert\rho_{jk}\rvert < \varepsilon_{\text{tol}}$ para evitar ruido numérico de coma flotante.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[scale=1.0]
+    % Panel izquierdo: |+>
+    \begin{scope}[xshift=-4.5cm]
+        \draw[thick, color=graymuted] (0,0) grid (2,2);
+        \fill[turqacc] (0.15,1.15) rectangle (0.85,1.85);
+        \fill[turqacc] (1.15,1.15) rectangle (1.85,1.85);
+        \fill[turqacc] (0.15,0.15) rectangle (0.85,0.85);
+        \fill[turqacc] (1.15,0.15) rectangle (1.85,0.85);
+        \node[font=\scriptsize, color=graymuted] at (0.5,2.25) {$\ket{0}$};
+        \node[font=\scriptsize, color=graymuted] at (1.5,2.25) {$\ket{1}$};
+        \node[font=\scriptsize, color=graymuted] at (-0.28,1.5) {$\bra{0}$};
+        \node[font=\scriptsize, color=graymuted] at (-0.28,0.5) {$\bra{1}$};
+        \node[font=\footnotesize\bfseries, align=center] at (1.0,-0.45) {$\ketbra{+}{+}$\\[-1pt]\scriptsize\color{turqacc}Coherencias $\varphi = 0$};
+    \end{scope}
+
+    % Panel central: |->
+    \begin{scope}[xshift=0cm]
+        \draw[thick, color=graymuted] (0,0) grid (2,2);
+        \fill[turqacc] (0.15,1.15) rectangle (0.85,1.85);
+        \fill[roseaccent] (1.15,1.15) rectangle (1.85,1.85);
+        \fill[roseaccent] (0.15,0.15) rectangle (0.85,0.85);
+        \fill[turqacc] (1.15,0.15) rectangle (1.85,0.85);
+        \node[font=\scriptsize, color=graymuted] at (0.5,2.25) {$\ket{0}$};
+        \node[font=\scriptsize, color=graymuted] at (1.5,2.25) {$\ket{1}$};
+        \node[font=\footnotesize\bfseries, align=center] at (1.0,-0.45) {$\ketbra{-}{-}$\\[-1pt]\scriptsize\color{roseaccent}Coherencias $\varphi = \pi$};
+    \end{scope}
+
+    % Panel derecho: Mezcla I/2
+    \begin{scope}[xshift=4.5cm]
+        \draw[thick, color=graymuted] (0,0) grid (2,2);
+        \fill[turqacc] (0.15,1.15) rectangle (0.85,1.85);
+        \fill[turqacc] (1.15,0.15) rectangle (1.85,0.85);
+        \node[font=\scriptsize, color=graymuted] at (0.5,2.25) {$\ket{0}$};
+        \node[font=\scriptsize, color=graymuted] at (1.5,2.25) {$\ket{1}$};
+        \node[font=\footnotesize\bfseries, align=center] at (1.0,-0.45) {$\rho_{\text{mix}} = \frac{1}{2}I$\\[-1pt]\scriptsize\color{navyaccent}Sin coherencias ($\rho_{01}=0$)};
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{theorembox}{Caracterización de Operadores de Densidad $\DensityOp(\Hilb)$}
+Un operador $\rho \in \BoundedOp(\Hilb)$ sobre $\Hilb \cong \C^d$ representa un estado cuántico físicamente válido si y solo si satisface simultáneamente:
+\[
+\eqbox{\rho = \rho^\dagger \quad (\text{Hermiticidad}), \qquad \rho \succeq 0 \quad (\text{Positividad}), \qquad \Tr(\rho) = 1 \quad (\text{Normalización}).}
+\]
+En particular, todo estado puro $\ket{\psi}$ se proyecta como $\rho = \ketbra{\psi}{\psi}$ (invariante ante fase global $\ket{\psi} \mapsto e^{i\gamma}\ket{\psi}$) y cumple $\rho^2 = \rho$, mientras que un estado mixto satisface $\Tr(\rho^2) < 1$.
+\end{theorembox}
+
+% =====================================================================
+\manualsection[3. Bola de Bloch y Pureza]{3. De $\C^2$ a la Bola de Bloch $\BlochBall$ y Pureza Geométrica}
+
+La base de Pauli $\{I, \pauliX, \pauliY, \pauliZ\}$ forma una base ortogonal del espacio de operadores hermíticos $2\times 2$ bajo el producto interno de Hilbert-Schmidt $\langle A, B \rangle_{\text{HS}} = \Tr(A^\dagger B)$, pues $\Tr(\sigma_\mu \sigma_\nu) = 2\delta_{\mu\nu}$ para $\mu, \nu \in \{0, x, y, z\}$ (con $\sigma_0 = I$).
+
+\begin{discoverybox}{Deducción en Cuaderno: Parametrización Real de un Qubit}
+Escribe un operador de densidad arbitrario de $1$ qubit como combinación lineal $\rho = c_0 I + c_x \pauliX + c_y \pauliY + c_z \pauliZ$:
+\begin{enumerate}
+    \item Usa $\Tr(\rho) = 1$ y la nulidad de las trazas $\Tr(\sigma_k) = 0$ para determinar $c_0$.
+    \item Calcula $\Tr(\rho\,\sigma_k)$ usando $\sigma_k^2 = I$ y $\sigma_j\sigma_k = i\varepsilon_{jkl}\sigma_l$ para expresar $(c_x, c_y, c_z)$ en términos de $\vec{r} = (r_x, r_y, r_z)$ donde $r_k \equiv \Tr(\rho\,\sigma_k)$.
+    \item Calcula los autovalores de $\rho(\vec{r}) = \frac{1}{2}(I + \vec{r}\cdot\vecpauli)$ y deduce qué restricción impone la positividad $\rho \succeq 0$ sobre la norma euclidiana $\lVert\vec{r}\rVert$.
+\end{enumerate}
+\end{discoverybox}
+
+Esta deducción convierte el álgebra compleja $2\times 2$ en geometría tridimensional pura: los estados puros $\ket{\psi} \in \CP^1$ viven en la frontera esférica $S^2$ ($\lVert\vec{r}\rVert = 1$), mientras que la decoherencia y el entrelazamiento con un entorno contraen el vector de Bloch hacia el interior de la bola $\BlochBall$, colapsando en el origen $\vec{r} = \vec{0}$ para el estado máximamente mixto $\frac{1}{2}I$.
+
+\begin{center}
+\begin{tikzpicture}[scale=1.15]
+    \fill[turqbg!70] (0,0) circle (1.5cm);
+    \draw[thick, color=turqacc] (0,0) circle (1.5cm);
+    \draw[dashed, color=graymuted] (0,0) ellipse (1.5cm and 0.42cm);
+    \draw[-{Stealth[length=2.2mm]}, color=graymuted] (-1.85,0) -- (1.95,0) node[right, font=\scriptsize] {$x$ ($\ket{+}$)};
+    \draw[-{Stealth[length=2.2mm]}, color=graymuted] (0,-1.85) -- (0,1.95) node[above, font=\scriptsize] {$z$ ($\ket{0}$)};
+    % Vector puro
+    \draw[-{Stealth[length=2.4mm]}, line width=1.4pt, color=navyaccent] (0,0) -- (1.06, 1.06)
+        node[above right, font=\scriptsize\bfseries] {$\lVert\vec{r}\rVert = 1$ (Puro)};
+    % Vector mixto
+    \draw[-{Stealth[length=2.4mm]}, line width=1.4pt, color=roseaccent] (0,0) -- (0.52, 0.52);
+    \node[right, font=\scriptsize\bfseries, color=roseaccent, fill=turqbg!70, inner sep=1.2pt] at (0.54,0.34) {$\lVert\vec{r}\rVert < 1$ (Mixto)};
+    \fill[blackmain] (0,0) circle (1.6pt) node[below left, font=\scriptsize] {$\frac{1}{2}I$};
+\end{tikzpicture}
+\end{center}
+
+\begin{theorembox}{Pureza y Radio de Bloch}
+Todo estado de $1$ qubit $\rho \in \DensityOp(\C^2)$ está en correspondencia biyectiva con $\vec{r} \in \BlochBall = \{\vec{r} \in \R^3 : \lVert\vec{r}\rVert \le 1\}$ mediante:
+\[
+\eqbox{\rho(\vec{r}) = \frac{1}{2}\big(I + \vec{r}\cdot\vecpauli\big), \qquad r_k = \Tr(\rho\,\sigma_k), \qquad \Tr(\rho^2) = \frac{1}{2}\big(1 + \lVert\vec{r}\Vert^2\big).}
+\]
+En particular, $\lVert\vec{r}\rVert^2 = 2\Tr(\rho^2) - 1$: el radio cuadrado de Bloch mide directamente la pureza del estado.
+\end{theorembox}
+
+% =====================================================================
+\manualsection[4. Convergencia Estadística]{4. Convergencia Estadística de la Regla de Born}
+
+En experimentos con hardware o simuladores de muestreo (\texttt{SamplerV2}), cada disparo (\emph{shot}) constituye un ensayo de Bernoulli con probabilidad exacta $p = \lvert\braket{x}{\psi}\rvert^2$. Tras $N$ mediciones independientes, el estimador empírico $\hat{p}_N = N_x / N$ es insesgado y posee desviación estándar:
+\[
+\eqbox{\sigma_{\hat{p}}(N) = \sqrt{\frac{p(1 - p)}{N}} \sim \mathcal{O}\!\left(\frac{1}{\sqrt{N}}\right).}
+\]
+En consecuencia, la banda de confianza gaussiana al nivel $z$ (por ejemplo $z = 1.96$ al $95\%$) es $[p - z\,\sigma_{\hat{p}}(N),\, p + z\,\sigma_{\hat{p}}(N)] \cap [0, 1]$. Reducir el error estadístico en un factor de $10$ exige multiplicar por $100$ el número de ejecuciones.
+
+\Needspace{12\baselineskip}
+\begin{examplebox}{Conexión directa con el código (\texttt{src/qclab/viz.py})}
+Las cuatro funciones núcleo que implementarás en \texttt{src/qclab/viz.py} materializan exactamente las relaciones anteriores:
+\begin{itemize}
+    \item \texttt{state\_to\_density\_matrix}: valida $\rho = \rho^\dagger$ y $\Tr(\rho) = 1$ (o promueve $\ket{\psi} \mapsto \ketbra{\psi}{\psi}$).
+    \item \texttt{bloch\_vector}: extrae $\vec{r} = (\Tr(\rho X), \Tr(\rho Y), \Tr(\rho Z)) \in \R^3$.
+    \item \texttt{density\_amplitude\_phase}: separa $(\lvert\rho_{jk}\rvert, \arg(\rho_{jk}))$ suprimiendo fases espurias donde $\lvert\rho_{jk}\rvert < \varepsilon$.
+    \item \texttt{binomial\_confidence\_band}: calcula la envolvente $p \pm z\sqrt{p(1-p)/N}$ recortada a $[0, 1]$.
+\end{itemize}
+\end{examplebox}
+
+% =====================================================================
+\manualsection[5. Problemas de Consolidación]{5. Retos de Consolidación y Verificación}
+
+\begin{problembox}{Problema 1 · Familia de Estados de Werner en $\C^4$ y Subsistemas Reducidos}
+Considera la familia monoparamétrica de estados de Werner de $2$ qubits:
+\[
+\rho_W(p) = p\ketbra{\Phi^+}{\Phi^+} + \frac{1-p}{4} I_4, \qquad p \in [0, 1], \qquad \ket{\Phi^+} = \frac{\ket{00} + \ket{11}}{\sqrt{2}}.
+\]
+\begin{enumerate}
+    \item Calcula analíticamente la matriz $4\times 4$ explícita de $\rho_W(p)$ y su pureza $\Tr\big(\rho_W(p)^2\big)$ en función de $p$.
+    \item ¿Qué entradas no diagonales sobreviven en $\rho_W(p)$ y qué fase presentan? ¿Cómo cambia la gráfica de Hinton-Fase conforme $p$ desciende de $1$ a $0$?
+    \item Calcula el estado reducido de $1$ qubit $\rho_A = \PartialTr{B}(\rho_W(p))$ y su vector de Bloch $\vec{r}_A$. Explica físicamente por qué $\vec{r}_A$ permanece en el origen incluso cuando $p = 1$.
+\end{enumerate}
+\end{problembox}
+
+\begin{problembox}{Problema 2 · Presupuesto de Shots para Distinguir Fases Cuánticas}
+Supón que preparas un estado de $1$ qubit con amplitud de probabilidad $p = 0.50$ en la base $Z$, pero debido a un error de calibración de $R_y(\theta)$ la probabilidad real es $p' = 0.52$.
+\begin{enumerate}
+    \item Usando la banda de confianza $\pm 1.96\,\sigma_{\hat{p}}(N)$, estima el número mínimo de \emph{shots} $N_{\min}$ necesario para que el error estándar $\sigma_{\hat{p}}(N)$ sea menor que $\lvert p' - p\rvert / 2$.
+    \item Verifica tu estimación implementando las cuatro funciones núcleo en \texttt{src/qclab/viz.py}, pasando \texttt{pytest -v} y resolviendo el laboratorio:\\ \texttt{01\_foundations\_and\_open\_systems/Lab\_00\_Identidad\_Visual\_Cuantica.ipynb}.
+\end{enumerate}
+\end{problembox}
+
+\end{document}
