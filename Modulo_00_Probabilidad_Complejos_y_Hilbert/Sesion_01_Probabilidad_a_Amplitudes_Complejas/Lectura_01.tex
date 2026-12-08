@@ -1,0 +1,401 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{../../Common/qc_notes}
+\usepackage{../../Common/qc_macros}
+
+\begin{document}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{8pt}
+\color{blackmain}
+
+\lectureheader{MÓDULO 00}{SESIÓN 01}{De la Probabilidad Clásica a las Amplitudes Complejas}{Del símplex estocástico $\Simplex_1$ y el bloqueo de interferencia a la emergencia de $\C$, $\U(2)$ y el interferómetro de Mach-Zehnder}
+
+% =====================================================================
+\manualsection[1. Estados Probabilísticos y Símplex]{1. Estados Probabilísticos Clásicos: El Símplex Estocástico $\Simplex_1$ y Evolución de Markov}
+
+¿Qué es lo mínimo que necesitamos para describir un sistema físico con dos resultados posibles y discernir si su comportamiento es clásico o cuántico? No partiremos de postulados misteriosos ni de funciones de onda en espacios infinitos. Partiremos, en cambio, de un experimento completamente cotidiano: una partícula (o una moneda) que puede ocupar dos estados excluyentes etiquetados como $0$ y $1$.
+
+Supongamos que desconocemos el estado exacto de la moneda y resumimos nuestra información estadística en un vector columna de probabilidades:
+\[
+p = \begin{pmatrix} p_0 \\ p_1 \end{pmatrix} \in \R^2.
+\]
+Para que $p$ represente una distribución de probabilidad físicamente válida, las dos componentes deben ser reales no negativas ($p_0 \ge 0$, $p_1 \ge 0$) y su suma debe ser exactamente la unidad. En lenguaje geométrico, $p$ pertenece al \term{símplex estocástico} $\Simplex_1$:
+\[
+\eqbox{\Simplex_1 = \left\{ p = \begin{pmatrix} p_0 \\ p_1 \end{pmatrix} \in \R^2 : p_0 \ge 0,\; p_1 \ge 0,\; \|p\|_1 \equiv p_0 + p_1 = 1 \right\}.}
+\]
+Los vértices de este segmento rectilíneo son los \termb{estados deterministas puros} de la teoría clásica:
+\[
+e_0 = \begin{pmatrix} 1 \\ 0 \end{pmatrix} \quad (\text{estado } 0 \text{ con certeza}), \qquad
+e_1 = \begin{pmatrix} 0 \\ 1 \end{pmatrix} \quad (\text{estado } 1 \text{ con certeza}).
+\]
+Cualquier punto interior de $\Simplex_1$ es una combinación convexa $p = p_0 e_0 + p_1 e_1$ con $p_0, p_1 \in (0, 1)$, que expresa ignorancia estadística clásica entre ambos resultados.
+
+\begin{intuitionbox}{Geometría del Símplex $\Simplex_1$ frente a Transformaciones Lineales}
+En $\R^2$, el conjunto $\Simplex_1$ es el segmento diagonal que une $(1, 0)$ con $(0, 1)$ dentro del primer cuadrante. Si deseamos transformar un estado probabilístico $p \in \Simplex_1$ en otro estado $p' = M p \in \Simplex_1$ mediante una matriz $M \in \mathcal{M}_{2\times 2}(\R)$, la transformación debe cumplir una condición geométrica implacable: enviar ambos extremos $e_0$ y $e_1$ dentro de $\Simplex_1$, y por linealidad todo el segmento quedará contenido dentro de $\Simplex_1$.
+\end{intuitionbox}
+
+Recordando que las columnas de una matriz $M = [M e_0 \mid M e_1]$ son precisamente las imágenes de la base canónica, exigimos que $M e_0 \in \Simplex_1$ y $M e_1 \in \Simplex_1$. Esto conduce de manera única a la definición de matriz estocástica.
+
+\begin{infobox}[turqacc]{Definición 1.1 (Matriz Estocástica de Markov)}
+Una matriz real $M \in \mathcal{M}_{d\times d}(\R)$ es \term{estocástica (por columnas)} si satisface:
+\begin{enumerate}
+    \item \textbf{No negatividad:} $M_{ij} \ge 0$ para todo $i, j \in \{0, \dots, d-1\}$.
+    \item \textbf{Conservación de probabilidad:} $\displaystyle\sum_{i=0}^{d-1} M_{ij} = 1$ para toda columna $j$.
+\end{enumerate}
+Aquí $M_{ij}$ se interpreta directamente como la probabilidad condicional de transición $P(i \mid j)$ desde el estado de entrada $j$ hacia el estado de salida $i$.
+\end{infobox}
+
+Para $d = 2$, toda matriz estocástica depende exactamente de dos probabilidades de transición $a, b \in [0, 1]$:
+\[
+M(a, b) = \begin{pmatrix} 1 - a & b \\ a & 1 - b \end{pmatrix}.
+\]
+La primera columna indica que al entrar en $e_0$ permanecemos en $0$ con probabilidad $1-a$ y saltamos a $1$ con probabilidad $a$; la segunda columna indica que al entrar en $e_1$ saltamos a $0$ con probabilidad $b$ y permanecemos en $1$ con probabilidad $1-b$.
+
+\begin{examplebox}{Ejemplo 1.1: La Moneda Justa (Divisor Clásico $50/50$) y Contracción del Símplex}
+Consideremos la operación física que toma una moneda en cualquier cara y la lanza al aire con simetría perfecta: sin importar si entró en $e_0$ o en $e_1$, sale en $0$ o en $1$ con probabilidad $1/2$. Su matriz estocástica es:
+\[
+M_{\text{moneda}} = \begin{pmatrix} 1/2 & 1/2 \\ 1/2 & 1/2 \end{pmatrix}.
+\]
+Notemos dos propiedades inmediatas de $M_{\text{moneda}}$:
+\begin{enumerate}
+    \item \textbf{Pérdida irreversible de información:} $\det(M_{\text{moneda}}) = \frac{1}{4} - \frac{1}{4} = 0$. Al aplicar $M_{\text{moneda}}$ a todo el segmento $\Simplex_1$, este colapsa al único punto medio $\bigl(\frac{1}{2}, \frac{1}{2}\bigr)^\top$. No existe ninguna matriz inversa que recupere el estado inicial.
+    \item \textbf{Idempotencia:} Si aplicamos la operación dos veces seguidas, $M_{\text{moneda}}^2 = M_{\text{moneda}}$. Lanzar una moneda que ya era completamente aleatoria produce exactamente la misma distribución uniforme $\bigl(\frac{1}{2}, \frac{1}{2}\bigr)^\top$.
+\end{enumerate}
+¿Existen operaciones estocásticas reversibles? Únicamente las \termb{matrices de permutación}: la identidad $I = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}$ y la compuerta clásica $\mathrm{NOT}$, $X = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$. En efecto, una sencilla verificación demuestra que si $M$ y $M^{-1}$ tienen ambas entradas no negativas, entonces $M$ solo puede permutar los vértices del símplex: ¡la dinámica clásica reversible en $2$ estados carece por completo de operaciones intermedias continuas!
+\end{examplebox}
+
+\begin{center}
+\begin{tikzpicture}[scale=1.05]
+    % Panel izquierdo: Simplex Delta_1
+    \begin{scope}[xshift=-4.0cm]
+        \draw[-{Stealth[length=2.1mm]}, color=graymuted] (-0.25,0) -- (2.6,0) node[right, font=\scriptsize] {$p_0$};
+        \draw[-{Stealth[length=2.1mm]}, color=graymuted] (0,-0.25) -- (0,2.5) node[above, font=\scriptsize] {$p_1$};
+        \fill[turqbg] (0,0) -- (2.0,0) -- (0,2.0) -- cycle;
+        \draw[line width=2.0pt, color=turqacc] (2.0,0) -- (0,2.0);
+        \fill[navyaccent] (2.0,0) circle (2.6pt) node[below=2pt, font=\scriptsize\bfseries] {$e_0=(1,0)$};
+        \fill[navyaccent] (0,2.0) circle (2.6pt) node[left=2pt, font=\scriptsize\bfseries] {$e_1=(0,1)$};
+        \fill[roseaccent] (1.0,1.0) circle (2.8pt) node[above right=1pt, font=\scriptsize\bfseries] {$\bigl(\tfrac{1}{2},\tfrac{1}{2}\bigr)$};
+        \draw[-{Stealth[length=2.0mm]}, color=roseaccent, thick, bend right=20] (1.85,0.18) to (1.12,0.92);
+        \draw[-{Stealth[length=2.0mm]}, color=roseaccent, thick, bend left=20] (0.18,1.85) to (0.92,1.12);
+        \node[font=\footnotesize\bfseries, align=center] at (1.1,-0.75) {(a) Símplex $\Simplex_1$ y colapso bajo $M_{\text{moneda}}$\\[-1pt]\scriptsize\color{graymuted}Todo el segmento contrae al punto central};
+    \end{scope}
+
+    % Panel derecho: Reversibles vs Contraccion parcial
+    \begin{scope}[xshift=3.4cm]
+        \draw[-{Stealth[length=2.1mm]}, color=graymuted] (-0.25,0) -- (2.6,0) node[right, font=\scriptsize] {$p_0$};
+        \draw[-{Stealth[length=2.1mm]}, color=graymuted] (0,-0.25) -- (0,2.5) node[above, font=\scriptsize] {$p_1$};
+        \draw[line width=1.4pt, dashed, color=graymuted!70] (2.0,0) -- (0,2.0);
+        \draw[line width=2.2pt, color=navyaccent] (1.5,0.5) -- (0.5,1.5);
+        \fill[navyaccent] (1.5,0.5) circle (2.4pt) node[right=2pt, font=\scriptsize] {$M e_0$};
+        \fill[navyaccent] (0.5,1.5) circle (2.4pt) node[above right=1pt, font=\scriptsize] {$M e_1$};
+        \fill[turqacc] (2.0,0) circle (2.3pt);
+        \fill[turqacc] (0,2.0) circle (2.3pt);
+        \draw[<-, >=Stealth, color=turqacc, thick, bend right=28] (0.12,2.08) to node[above right, font=\scriptsize\bfseries] {$X$ (única no trivial reversible)} (2.08,0.12);
+        \node[font=\footnotesize\bfseries, align=center] at (1.1,-0.75) {(b) Contracción estocástica frente a permutación\\[-1pt]\scriptsize\color{graymuted}Sin números negativos, $\Delta_1$ nunca rota fuera de sí};
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+% =====================================================================
+\manualsection[2. Obstrucción de Dos Caminos]{2. La Obstrucción de Dos Caminos: Por Qué la Probabilidad Clásica No Puede Interferir}
+
+En los experimentos de óptica con fotones individuales o en haces de electrones en el laboratorio, ocurre un fenómeno desconcertante que destruye la descripción estocástica anterior. Consideremos un montaje físico de dos etapas idénticas separadas por dos brazos paralelos (brazo superior $0$ y brazo inferior $1$), gobernado por un divisor de haz $50/50$:
+\begin{itemize}
+    \item Un fotón entra por el puerto $0$ ($e_0$).
+    \item El primer divisor $50/50$ envía el fotón al brazo $0$ con probabilidad $1/2$ o al brazo $1$ con probabilidad $1/2$.
+    \item Posteriormente, ambos brazos se recombinan en un segundo divisor $50/50$ idéntico antes de llegar a los detectores $D_0$ y $D_1$.
+\end{itemize}
+
+\begin{discoverybox}{Experimento Mental: La Paradoja de Dos Divisores $50/50$ en Serie}
+Calcula qué predice la teoría de probabilidades clásicas cuando encadenamos dos divisores $50/50$ idénticos:
+\begin{enumerate}
+    \item Si el primer divisor se modela por $M_{\text{moneda}}$, el estado tras el primer divisor es $p^{(1)} = M_{\text{moneda}} e_0$. ¿Cuál es el vector $p^{(2)} = M_{\text{moneda}} p^{(1)}$ tras el segundo divisor?
+    \item Supón ahora que en el experimento real \emph{todos} los fotones salen siempre por el detector $D_0$ ($P(0)=1$, $P(1)=0$), pero si bloqueamos físicamente el brazo $1$ entre ambos divisores, vuelven a detectarse fotones en $D_1$ con probabilidad $1/4$ (es decir, $P(1)$ \textbf{aumenta} de $0$ a $1/4$ al obstruir un camino!).
+    \item ¿Existe \emph{alguna} matriz estocástica $M \in \mathcal{M}_{2\times 2}(\R)$ (no necesariamente $M_{\text{moneda}}$) que reproduzca simultáneamente: (i) primera etapa $50/50$ desde $e_0$, y (ii) $M^2 e_0 = e_0$ con $M_{10} > 0$? Intenta resolver $(M^2)_{10} = 0$ imponiendo $M_{ij} \ge 0$ y $M_{00} = M_{10} = \frac{1}{2}$.
+\end{enumerate}
+\end{discoverybox}
+
+Al intentar resolver el inciso 3, el sistema colapsa de inmediato:
+\[
+(M^2)_{10} = M_{10} M_{00} + M_{11} M_{10} = \frac{1}{2}\Bigl(\frac{1}{2} + M_{11}\Bigr) = 0 \implies M_{11} = -\frac{1}{2} < 0.
+\]
+Esta imposibilidad no es un accidente particular del $50/50$: es una ley estructural de la teoría clásica de la probabilidad que elevamos a teorema.
+
+\begin{theorembox}{Teorema 2.1 (Monotonía de Rutas Estocásticas)}
+Sea $M \in \mathcal{M}_{d\times d}(\R)$ cualquier matriz estocástica (y en general cualquier sucesión de matrices estocásticas $M^{(1)}, M^{(2)}$). La probabilidad de transición de $k$ hacia $i$ en dos pasos satisface:
+\[
+\eqbox{\big(M^{(2)} M^{(1)}\big)_{ik} = \sum_{j=0}^{d-1} M^{(2)}_{ij} M^{(1)}_{jk} \ge M^{(2)}_{ij_0} M^{(1)}_{j_0 k} \ge 0 \qquad \forall\, j_0 \in \{0,\dots,d-1\}.}
+\]
+En consecuencia, abrir un camino adicional ($M^{(1)}_{j_0 k} > 0$ con $M^{(2)}_{i j_0} > 0$) \textbf{jamás puede disminuir} la probabilidad total de llegada al detector $i$. La interferencia destructiva es matemáticamente imposible en $\Delta_{d-1}$.
+\end{theorembox}
+
+\begin{proof}
+Cada término del sumatorio $\sum_j M^{(2)}_{ij} M^{(1)}_{jk}$ es producto de dos números reales no negativos, por lo que $\sum_{j \neq j_0} M^{(2)}_{ij} M^{(1)}_{jk} \ge 0$. Descartar los términos restantes mantiene la desigualdad $\ge M^{(2)}_{ij_0} M^{(1)}_{j_0 k}$. Si bloqueamos la ruta $j_0$, la nueva probabilidad de detección en $i$ pierde el término no negativo $M^{(2)}_{ij_0} M^{(1)}_{j_0 k}$, de modo que $P_{\text{bloqueado}}(i) \le P_{\text{abierto}}(i)$ sin excepción.
+\end{proof}
+
+\begin{center}
+\begin{tikzpicture}[scale=1.0]
+    % Panel izquierdo: Trayectorias clasicas aditivas
+    \begin{scope}[xshift=-4.3cm]
+        \node[draw, rounded corners=2pt, fill=creambg, font=\scriptsize\bfseries, minimum width=1.1cm, minimum height=0.6cm] (B1) at (0,0) {$M_1$};
+        \node[draw, rounded corners=2pt, fill=creambg, font=\scriptsize\bfseries, minimum width=1.1cm, minimum height=0.6cm] (B2) at (3.2,0) {$M_2$};
+        \draw[-{Stealth[length=2mm]}, thick, color=blackmain] (-1.3,0) node[left, font=\scriptsize] {$e_0$} -- (B1.west);
+        \draw[-{Stealth[length=2mm]}, thick, color=turqacc] (B1.east) .. controls (1.1,0.95) and (2.1,0.95) .. node[above, font=\scriptsize] {$p_{\text{sup}} = +\tfrac{1}{4}$} (B2.west);
+        \draw[-{Stealth[length=2mm]}, thick, color=navyaccent] (B1.east) .. controls (1.1,-0.95) and (2.1,-0.95) .. node[below, font=\scriptsize] {$p_{\text{inf}} = +\tfrac{1}{4}$} (B2.west);
+        \draw[-{Stealth[length=2mm]}, thick, color=blackmain] (B2.east) -- (4.5,0.45) node[right, font=\scriptsize] {$D_0:\ \tfrac{1}{2}$};
+        \draw[-{Stealth[length=2mm]}, thick, color=roseaccent] (B2.east) -- (4.5,-0.45) node[right, font=\scriptsize] {$D_1:\ \tfrac{1}{4}+\tfrac{1}{4}=\tfrac{1}{2}$};
+        \node[font=\footnotesize\bfseries, align=center] at (1.6,-1.75) {(a) Rutas estocásticas ($\Simplex_1$)\\[-1pt]\scriptsize\color{graymuted}Probabilidades positivas solo suman};
+    \end{scope}
+
+    % Panel derecho: Amplitudes con cancelacion
+    \begin{scope}[xshift=3.4cm]
+        \node[draw, rounded corners=2pt, fill=turqbg, draw=turqacc, font=\scriptsize\bfseries, minimum width=1.1cm, minimum height=0.6cm] (H1) at (0,0) {$H$};
+        \node[draw, rounded corners=2pt, fill=turqbg, draw=turqacc, font=\scriptsize\bfseries, minimum width=1.1cm, minimum height=0.6cm] (H2) at (3.2,0) {$H$};
+        \draw[-{Stealth[length=2mm]}, thick, color=blackmain] (-1.3,0) node[left, font=\scriptsize] {$e_0$} -- (H1.west);
+        \draw[-{Stealth[length=2mm]}, thick, color=turqacc] (H1.east) .. controls (1.1,0.95) and (2.1,0.95) .. node[above, font=\scriptsize] {$a_{\text{sup}} = +\tfrac{1}{2}$} (H2.west);
+        \draw[-{Stealth[length=2mm]}, thick, color=roseaccent] (H1.east) .. controls (1.1,-0.95) and (2.1,-0.95) .. node[below, font=\scriptsize] {$a_{\text{inf}} = -\tfrac{1}{2}$} (H2.west);
+        \draw[-{Stealth[length=2mm]}, thick, color=turqacc] (H2.east) -- (4.5,0.45) node[right, font=\scriptsize\bfseries] {$D_0:\ |1|^2 = 1$};
+        \draw[-{Stealth[length=2mm]}, dashed, color=roseaccent] (H2.east) -- (4.5,-0.45) node[right, font=\scriptsize\bfseries] {$D_1:\ |\tfrac{1}{2}-\tfrac{1}{2}|^2 = 0$};
+        \node[font=\footnotesize\bfseries, align=center] at (1.6,-1.75) {(b) Amplitudes con signo\\[-1pt]\scriptsize\color{graymuted}Cancelación exacta en el puerto $D_1$};
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+% =====================================================================
+\manualsection[3. Amplitudes Reales y Grupo Ortogonal]{3. De $\ell_1$ a $\ell_2(\R)$: Amplitudes Reales, Grupo Ortogonal $\Orth(2)$ y el Límite Discreto}
+
+¿Cuál es la modificación matemática más austera que permite que dos rutas alternativas se cancelen mutuamente sin violar que la suma de probabilidades finales sea siempre $1$?
+
+El quiebre del Teorema 2.1 provino de restringir los componentes del estado a números no negativos ($p_j \ge 0$) que se suman directamente ($p_0 + p_1 = 1$). Si permitimos que el estado sea un vector de \term{amplitudes reales} $\alpha = (\alpha_0, \alpha_1)^\top \in \R^2$ que pueden tomar signos negativos, ya no podemos definir la probabilidad como $\alpha_j$ (una probabilidad negativa carece de sentido frecuentista). La alternativa simétrica más simple es ligar la probabilidad al cuadrado de la amplitud:
+\[
+P(j) = \alpha_j^2 \ge 0, \qquad \|\alpha\|_2^2 = \alpha_0^2 + \alpha_1^2 = 1.
+\]
+Geométricamente, hemos abandonado el segmento $\Simplex_1$ de norma $\ell_1$ para pasar al \term{círculo unitario} $S^1 \subset \R^2$ de norma euclidiana $\ell_2$! Ahora los signos $+\alpha_1$ y $-\alpha_1$ representan dos amplitudes distintas con la misma probabilidad de detección, pero capaces de cancelarse al sumarse.
+
+\begin{infobox}[turqacc]{Proposición 3.1 (Conservación de $\ell_2(\R)$ y Grupo Ortogonal $\Orth(2)$)}
+Una transformación lineal $\alpha' = O \alpha$ ($O \in \mathcal{M}_{2\times 2}(\R)$) envía todo vector de amplitudes válidas $\alpha \in S^1$ a otro vector válido $O\alpha \in S^1$ si y solo si preserva la norma euclidiana para todo $\alpha \in \R^2$:
+\[
+\|O\alpha\|_2^2 = (O\alpha)^\top (O\alpha) = \alpha^\top (O^\top O)\alpha = \alpha^\top \alpha \quad \forall \alpha \in \R^2 \iff \eqbox{O^\top O = I_2.}
+\]
+Las matrices reales que cumplen $O^\top O = I_2$ forman el \term{grupo ortogonal} $\Orth(2)$: todas ellas son automáticamente invertibles con $O^{-1} = O^\top$, recuperando de inmediato la reversibilidad continua que el símplex clásico $\Simplex_1$ nos negaba.
+\end{infobox}
+
+Con $\Orth(2)$ a nuestra disposición, la paradoja de los dos divisores $50/50$ se resuelve con una elegancia asombrosa mediante la \term{matriz de Hadamard}:
+\[
+H = \frac{1}{\sqrt{2}} \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}.
+\]
+Verifiquemos su geometría y sus acciones sobre la base $\{e_0, e_1\}$:
+\begin{enumerate}
+    \item \textbf{Ortogonalidad e involución:} Cada columna tiene norma $\ell_2$ igual a $1$ y el producto punto entre columnas es $\frac{1}{2}(1 - 1) = 0$, luego $H^\top H = I_2$. Además $H^\top = H$, por lo que $H^2 = I_2$ (geométricamente, $H$ es una reflexión respecto a la recta de ángulo $22.5^\circ$, con $\det H = -1$).
+    \item \textbf{Primer divisor sobre $e_0$:}
+    \[
+    \alpha^{(1)} = H e_0 = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 \\ 1 \end{pmatrix} \implies P^{(1)}(0) = \frac{1}{2},\quad P^{(1)}(1) = \frac{1}{2}.
+    \]
+    \item \textbf{Segundo divisor:}
+    \[
+    \alpha^{(2)} = H \alpha^{(1)} = H^2 e_0 = \frac{1}{2}\begin{pmatrix} 1 + 1 \\ 1 - 1 \end{pmatrix} = \begin{pmatrix} 1 \\ 0 \end{pmatrix} = e_0.
+    \]
+    La amplitud del brazo superior entra a $D_1$ con valor $+\frac{1}{2}$ y la del brazo inferior entra con $-\frac{1}{2}$: suman cero y la partícula emerge con certeza $P(0) = 1$ en $D_0$. Si bloqueamos el brazo inferior tras el primer divisor, la amplitud entrante al segundo divisor se reduce a $\frac{1}{\sqrt{2}}e_0$, y al aplicar $H$ obtenemos $P(1) = \bigl(\frac{1}{2}\bigr)^2 = \frac{1}{4}$: \emph{¡exactamente el experimento óptico!}
+\end{enumerate}
+
+\manualsubsection{¿Bastan los Números Reales? El Quiebre del Desfasador Continuo}
+
+Podría parecer que $\R^2$ y $\Orth(2)$ ya constituyen toda la mecánica cuántica para sistemas binarios. Sin embargo, consideremos un ajuste experimental elemental en nuestro interferómetro: insertamos en el brazo inferior $1$ un trozo de vidrio transparente de espesor variable $L \ge 0$ (un \termb{desfasador puro}). Como el vidrio es transparente y no transfiere fotones entre el brazo $0$ y el brazo $1$, su matriz de transición debe ser \emph{diagonal} y ortogonal:
+\[
+\Phi_{\text{real}}(L) = \begin{pmatrix} 1 & 0 \\ 0 & f(L) \end{pmatrix}, \qquad \Phi_{\text{real}}(L)^\top \Phi_{\text{real}}(L) = I_2.
+\]
+
+\begin{discoverybox}{Obstrucción Real: ¿Por qué un Desfasador Continuo Rompe $\R$?}
+Exigimos tres propiedades físicas mínimas al vidrio de espesor $L$:
+\begin{enumerate}
+    \item \textbf{Sin vidrio ($L = 0$):} no altera el estado, luego $f(0) = +1$.
+    \item \textbf{Lámina de media onda ($L = L_\pi$):} invierte el signo del brazo inferior ($f(L_\pi) = -1$), convirtiendo $H \Phi_{\text{real}}(L_\pi) H e_0 = e_1$ (toda la señal salta del detector $D_0$ al detector $D_1$).
+    \item \textbf{Composición continua al apilar vidrios:} poner dos vidrios idénticos de espesor $L_\pi / 2$ en serie equivale a poner uno de espesor $L_\pi$, es decir, $f(L_\pi/2)^2 = f(L_\pi) = -1$, con $f(L)$ variando continuamente desde $1$ hasta $-1$.
+\end{enumerate}
+Intenta hallar $f(L_\pi / 2) \in \R$ manteniendo $\Phi_{\text{real}}(L)^\top \Phi_{\text{real}}(L) = I_2$. ¿Qué sucede con el determinante $\det\Phi_{\text{real}}(L) = f(L)$ al variar $L$ de $0$ a $L_\pi$?
+\end{discoverybox}
+
+La respuesta es demoledora: la ortogonalidad real obliga a que $f(L)^2 = 1$, por lo que $f(L)$ solo puede tomar los valores discretos $\{+1, -1\}$. Es imposible unir continuamente $+1$ con $-1$ sin pasar por $0$ (donde se perdería toda la probabilidad, $\det\Phi = 0$), y mucho menos resolver $f(L_\pi/2)^2 = -1$ en $\R$.
+
+Para salvar la continuidad física de las fases sin perder probabilidad, la naturaleza necesita una dimensión interna donde multiplicar por $f(L_\pi/2)$ rote un ángulo de $90^\circ$ en lugar de reflejar sobre el eje real.
+
+% =====================================================================
+\manualsection[4. Emergencia de C y Geometría Fasorial]{4. Emergencia Matricial de $\C$, Fórmula de Euler y Geometría Fasorial}
+
+Antes de invocar el símbolo abstracto $i = \sqrt{-1}$, observemos qué operación geométrica real en el plano $\R^2$ cumple $J^2 = -I_2$: la rotación antihoraria de $90^\circ$,
+\[
+J = \begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}, \qquad J^2 = \begin{pmatrix} -1 & 0 \\ 0 & -1 \end{pmatrix} = -I_2.
+\]
+Si combinamos un escalamiento uniforme $x I_2$ con un giro perpendicular $y J$ ($x, y \in \R$), obtenemos la familia de matrices reales $2\times 2$:
+\[
+\eqbox{\mathcal{M}(x, y) \equiv x I_2 + y J = \begin{pmatrix} x & -y \\ y & x \end{pmatrix}, \qquad (x, y) \in \R^2.}
+\]
+
+\begin{theorembox}{Teorema 4.1 (Inmersión Matricial $\C \hookrightarrow \mathcal{M}_{2\times 2}(\R)$ y Grupo Unitario Plano $\U(1) \cong \SO(2)$)}
+El conjunto $\mathcal{C} = \{\mathcal{M}(x, y) : x, y \in \R\}$ bajo la suma y el producto matricial ordinarios es cerrado, conmutativo e isomorfo al cuerpo de los números complejos $z = x + i y$:
+\begin{enumerate}
+    \item $\mathcal{M}(x_1, y_1)\mathcal{M}(x_2, y_2) = \mathcal{M}(x_1 x_2 - y_1 y_2,\; x_1 y_2 + y_1 x_2)$.
+    \item $\det\mathcal{M}(x, y) = x^2 + y^2 = \lvert z\rvert^2$, y su transpuesta coincide con el conjugado: $\mathcal{M}(x, y)^\top = \mathcal{M}(x, -y) = \mathcal{M}(z^*)$.
+    \item El subconjunto de módulos unitarios $\lvert z\rvert = 1$ satisface $\mathcal{M}(z)^\top \mathcal{M}(z) = I_2$ y $\det\mathcal{M}(z) = +1$: son exactamente las rotaciones planas $\SO(2)$, parametrizadas por la \term{fórmula de Euler}:
+    \[
+    e^{i\varphi} \equiv \cos\varphi + i\sin\varphi \;\longleftrightarrow\; R(\varphi) = \begin{pmatrix} \cos\varphi & -\sin\varphi \\ \sin\varphi & \cos\varphi \end{pmatrix}.
+    \]
+\end{enumerate}
+\end{theorembox}
+
+Ahora nuestra obstrucción del desfasador continuo queda completamente resuelta! En $\C$, la función $f(L) = e^{i\varphi(L)}$ con $\varphi(L) = \pi L / L_\pi$ conecta continuamente $f(0) = e^{i0} = 1$ con $f(L_\pi) = e^{i\pi} = -1$ recorriendo el círculo unitario $\U(1)$ sin que su módulo jamás abandone $1$, y la lámina de cuarto de onda cumple exactamente $f(L_\pi/2) = e^{i\pi/2} = i$, pues $i^2 = -1$.
+
+\begin{center}
+\begin{tikzpicture}[scale=1.05]
+    % Panel izquierdo: Circulo unitario U(1)
+    \begin{scope}[xshift=-4.0cm]
+        \draw[-{Stealth[length=2.1mm]}, color=graymuted] (-1.65,0) -- (1.75,0) node[right, font=\scriptsize] {$\operatorname{Re}$};
+        \draw[-{Stealth[length=2.1mm]}, color=graymuted] (0,-1.65) -- (0,1.75) node[above, font=\scriptsize] {$\operatorname{Im}$};
+        \draw[thick, dashed, color=graymuted] (0,0) circle (1.2cm);
+        \draw[-{Stealth[length=2.2mm]}, line width=1.6pt, color=turqacc] (1.2,0) arc (0:90:1.2cm);
+        \draw[-{Stealth[length=2.2mm]}, line width=1.6pt, color=navyaccent] (0,1.2) arc (90:180:1.2cm);
+        \fill[blackmain] (1.2,0) circle (2.2pt) node[below right, font=\scriptsize\bfseries] {$1 = e^{i0}$};
+        \fill[turqacc] (0,1.2) circle (2.4pt) node[above right, font=\scriptsize\bfseries] {$i = e^{i\pi/2}$};
+        \fill[roseaccent] (-1.2,0) circle (2.4pt) node[below left, font=\scriptsize\bfseries] {$-1 = e^{i\pi}$};
+        \node[font=\footnotesize\bfseries, align=center] at (0,-2.05) {(a) Desfasador continuo en $\U(1) \cong \SO(2)$\\[-1pt]\scriptsize\color{graymuted}$e^{i\pi/2}$ conecta $+1$ con $-1$ sin perder módulo};
+    \end{scope}
+
+    % Panel derecho: Suma fasorial en plano de Argand
+    \begin{scope}[xshift=3.5cm]
+        \draw[-{Stealth[length=2.1mm]}, color=graymuted] (-0.3,0) -- (2.9,0) node[right, font=\scriptsize] {$\operatorname{Re}$};
+        \draw[-{Stealth[length=2.1mm]}, color=graymuted] (0,-0.3) -- (0,2.2) node[above, font=\scriptsize] {$\operatorname{Im}$};
+        \coordinate (O) at (0,0);
+        \coordinate (Z1) at (1.5, 0.35);
+        \coordinate (Ztot) at (2.25, 1.65);
+        \draw[-{Stealth[length=2.2mm]}, line width=1.5pt, color=turqacc] (O) -- (Z1) node[midway, below right, font=\scriptsize\bfseries] {$z_1$};
+        \draw[-{Stealth[length=2.2mm]}, line width=1.5pt, color=navyaccent] (Z1) -- (Ztot) node[midway, right, font=\scriptsize\bfseries] {$z_2$};
+        \draw[-{Stealth[length=2.2mm]}, line width=1.8pt, color=roseaccent] (O) -- (Ztot) node[midway, above left, font=\scriptsize\bfseries] {$z_1 + z_2$};
+        \draw[dashed, color=graymuted] (Z1) -- +(0.35, 0.08);
+        \draw[color=navyaccent, thick] (1.76,0.41) arc (13:60:0.35);
+        \node[font=\scriptsize, color=navyaccent] at (1.98,0.68) {$\Delta\varphi$};
+        \node[font=\footnotesize\bfseries, align=center] at (1.3,-0.85) {(b) Suma coherente de fasores\\[-1pt]\scriptsize\color{graymuted}$|z_1+z_2|^2 = |z_1|^2+|z_2|^2 + 2|z_1||z_2|\cos\Delta\varphi$};
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\manualsubsection{Fase Global Inobservable frente a Fase Relativa Observable}
+
+Cuando dos caminos aportan amplitudes complejas $z_1 = r_1 e^{i\varphi_1}$ y $z_2 = r_2 e^{i\varphi_2}$ hacia un mismo detector, la amplitud total es $z_{\text{tot}} = z_1 + z_2$ y la probabilidad de detección según la regla de Born obedece la ley geométrica de los cosenos en el plano de Argand:
+\[
+P = \lvert z_1 + z_2 \rvert^2 = (z_1 + z_2)(z_1^* + z_2^*) = \lvert z_1 \rvert^2 + \lvert z_2 \rvert^2 + 2\operatorname{Re}(z_1^* z_2) = r_1^2 + r_2^2 + 2 r_1 r_2 \cos(\varphi_2 - \varphi_1).
+\]
+De esta identidad brota una distinción física crucial que recorrerá todo el curso:
+\begin{itemize}
+    \item \textbf{Fase global ($z_1 \mapsto e^{i\gamma} z_1$, $z_2 \mapsto e^{i\gamma} z_2$):} la diferencia $\varphi_2 - \varphi_1$ permanece idéntica y además $\lvert e^{i\gamma} \psi_j \rvert^2 = \lvert \psi_j \rvert^2$. Multiplicar todo el vector de estado por una fase global $e^{i\gamma}$ no altera ninguna probabilidad medible.
+    \item \textbf{Fase relativa ($\Delta\varphi = \varphi_2 - \varphi_1$):} aparece multiplicada por $2 r_1 r_2 \cos(\Delta\varphi)$ en el \term{término de interferencia}, gobernando la transición continua entre interferencia constructiva ($\Delta\varphi = 0$) y destructiva ($\Delta\varphi = \pi$).
+\end{itemize}
+
+% =====================================================================
+\manualsection[5. Amplitudes en $\C^2$, Born y $\U(2)$]{5. Amplitudes en $\C^2$, Regla de Born y Transformaciones Unitarias $\U(2)$}
+
+Extendiendo la norma $\ell_2$ a vectores complejos $\psi = (\psi_0, \psi_1)^\top \in \C^2$, la condición de normalización física se escribe utilizando el \term{adjunto hermítico} $\psi^\dagger \equiv (\psi^*)^\top = (\psi_0^*,\; \psi_1^*)$:
+\[
+\|\psi\|_2^2 = \psi^\dagger \psi = \lvert\psi_0\rvert^2 + \lvert\psi_1\rvert^2 = 1, \qquad P(0) = \lvert\psi_0\rvert^2, \quad P(1) = \lvert\psi_1\rvert^2.
+\]
+¿Qué matrices complejas $U \in \mathcal{M}_{d\times d}(\C)$ representan evoluciones físicas cerradas válidas para \emph{todo} estado posible $\psi \in \C^d$?
+
+\begin{theorembox}{Teorema 5.1 (Caracterización del Grupo Unitario $\U(d)$)}
+Sea $U \in \mathcal{M}_{d\times d}(\C)$ una transformación lineal compleja y sea $U^\dagger \equiv (U^*)^\top$ su matriz adjunta (traspuesta conjugada). Las siguientes afirmaciones son equivalentes:
+\begin{enumerate}
+    \item $\|U\psi\|_2 = \|\psi\|_2$ para todo vector $\psi \in \C^d$ (conserva la norma $\ell_2$ de probabilidad).
+    \item $\eqbox{U^\dagger U = I_d}$ (las columnas de $U$ forman una base ortonormal en $\C^d$).
+    \item $U$ es invertible y su inversa coincide con su adjunta: $U^{-1} = U^\dagger$ (y por tanto también $U U^\dagger = I_d$).
+\end{enumerate}
+El conjunto de estas matrices forma el \term{grupo unitario} $\U(d)$.
+\end{theorembox}
+
+\begin{proof}
+$(2) \Rightarrow (1)$: Para cualquier $\psi \in \C^d$, $\|U\psi\|_2^2 = (U\psi)^\dagger (U\psi) = \psi^\dagger (U^\dagger U) \psi = \psi^\dagger I_d \psi = \|\psi\|_2^2$.
+
+$(1) \Rightarrow (2)$: Sea $A \equiv U^\dagger U - I_d$. La hipótesis equivale a $\psi^\dagger A \psi = 0$ para todo $\psi \in \C^d$. Tomando los vectores canónicos $\psi = e_j$, obtenemos $A_{jj} = 0$. Tomando $\psi = e_j + e_k$ ($j \neq k$) resulta $A_{jk} + A_{kj} = 0$, y tomando $\psi = e_j + i e_k$ resulta $i(A_{jk} - A_{kj}) = 0$; sumando ambas ecuaciones concluimos $A_{jk} = 0$ para todo par $(j, k)$, luego $U^\dagger U = I_d$.
+
+$(2) \Leftrightarrow (3)$: En dimensión finita, una matriz cuadrada que posee inversa izquierda $U^\dagger U = I_d$ es necesariamente no singular ($\lvert\det U\rvert^2 = \det(U^\dagger U) = 1 \neq 0$), por lo que su inversa bilateral existe y es única: $U^{-1} = U^\dagger$, lo que implica inmediatamente $U U^\dagger = I_d$.
+\end{proof}
+
+\manualsubsection{Análisis Completo del Interferómetro de Mach-Zehnder en $\U(2)$}
+
+Ya tenemos todas las piezas para resolver exactamente un circuito cuántico completo de dos brazos y un solo sistema binario: el \term{interferómetro de Mach-Zehnder}, formado por un primer divisor de Hadamard $H$, el desfasador continuo $\Phi(\varphi) = \diag(1, e^{i\varphi})$ en el brazo $1$, y un segundo divisor $H$:
+\[
+U_{\text{MZ}}(\varphi) = H\,\Phi(\varphi)\,H = \frac{1}{2}\begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix} \begin{pmatrix} 1 & 0 \\ 0 & e^{i\varphi} \end{pmatrix} \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}.
+\]
+
+\begin{examplebox}{Ejemplo 5.1: Curvas Exactas de Mach-Zehnder y Factorización de Fase Global}
+Calculemos paso a paso el producto matricial sobre el estado inicial $e_0 = (1, 0)^\top$:
+\begin{align*}
+\psi_{\text{final}}(\varphi) &= H\,\Phi(\varphi)\,(H e_0)
+= \frac{1}{\sqrt{2}} H \begin{pmatrix} 1 & 0 \\ 0 & e^{i\varphi} \end{pmatrix} \begin{pmatrix} 1 \\ 1 \end{pmatrix}
+= \frac{1}{\sqrt{2}} H \begin{pmatrix} 1 \\ e^{i\varphi} \end{pmatrix} \\
+&= \frac{1}{2} \begin{pmatrix} 1 + e^{i\varphi} \\ 1 - e^{i\varphi} \end{pmatrix}
+= e^{i\varphi/2} \begin{pmatrix} \dfrac{e^{-i\varphi/2} + e^{i\varphi/2}}{2} \\[6pt] \dfrac{e^{-i\varphi/2} - e^{i\varphi/2}}{2} \end{pmatrix}
+= e^{i\varphi/2} \begin{pmatrix} \cos(\varphi/2) \\ -i\sin(\varphi/2) \end{pmatrix}.
+\end{align*}
+Observa la belleza geométrica de la última línea: el factor $e^{i\varphi/2}$ es una \textbf{fase global} invisible en las mediciones, y la regla de Born arroja:
+\[
+\eqbox{P(0 \mid \varphi) = \cos^2\!\left(\frac{\varphi}{2}\right) = \frac{1 + \cos\varphi}{2}, \qquad P(1 \mid \varphi) = \sin^2\!\left(\frac{\varphi}{2}\right) = \frac{1 - \cos\varphi}{2}.}
+\]
+En particular:
+\begin{itemize}
+    \item $\varphi = 0$: $P(0) = 1$, $P(1) = 0$ (toda la señal regresa a $D_0$, $U_{\text{MZ}}(0) = I_2$).
+    \item $\varphi = \pi/2$ (lámina de cuarto de onda): $P(0) = P(1) = \frac{1}{2}$, idéntico en estadísticas a la moneda clásica, \emph{pero} las dos salidas tienen una fase relativa $-i$ ($\Delta\varphi = -\pi/2$) que un tercer elemento puede volver a recombinar!
+    \item $\varphi = \pi$ (lámina de media onda): $P(0) = 0$, $P(1) = 1$ ($U_{\text{MZ}}(\pi) = X$, conmutación perfecta).
+\end{itemize}
+\end{examplebox}
+
+\begin{center}
+\begin{tikzpicture}[scale=1.0]
+    % Curvas de Mach-Zehnder
+    \draw[-{Stealth[length=2.1mm]}, color=graymuted] (-0.2,0) -- (6.7,0) node[right, font=\scriptsize] {$\varphi$};
+    \draw[-{Stealth[length=2.1mm]}, color=graymuted] (0,-0.15) -- (0,2.75) node[above, font=\scriptsize] {Probabilidad};
+    % Referencia clasica
+    \draw[dashed, thick, color=roseaccent] (0,1.1) -- (6.283,1.1);
+    \node[right, font=\scriptsize\bfseries, color=roseaccent] at (6.3,1.1) {Clásico ($0.5$)};
+    % P(0) = cos^2(phi/2) -> escala y = 2.2 * P
+    \draw[line width=1.8pt, color=turqacc, domain=0:6.283, samples=90] plot (\x, {2.2*(cos(deg(\x/2)))^2});
+    % P(1) = sin^2(phi/2)
+    \draw[line width=1.6pt, color=navyaccent, dash pattern=on 5pt off 2pt, domain=0:6.283, samples=90] plot (\x, {2.2*(sin(deg(\x/2)))^2});
+    % Marcas eje x
+    \foreach \xpos/\lbl in {0/{$0$}, 1.5708/{$\pi/2$}, 3.1416/{$\pi$}, 4.7124/{$3\pi/2$}, 6.2832/{$2\pi$}} {
+        \draw[color=graymuted] (\xpos, -0.08) -- (\xpos, 0.08);
+        \node[below, font=\scriptsize] at (\xpos, -0.1) {\lbl};
+    }
+    \node[left, font=\scriptsize] at (-0.05, 2.2) {$1$};
+    \node[left, font=\scriptsize] at (-0.05, 1.1) {$0.5$};
+    \node[below left, font=\scriptsize\bfseries, color=turqacc] at (1.52, 0.88) {$P(0) = \cos^2(\varphi/2)$};
+    \node[above, font=\scriptsize\bfseries, color=navyaccent] at (3.14, 2.26) {$P(1) = \sin^2(\varphi/2)$};
+\end{tikzpicture}
+\end{center}
+
+\begin{examplebox}{Ejemplo 5.2: Divisor Dieléctrico Simétrico en Óptica Real}
+En un laboratorio de óptica integrada, un acoplador direccional simétrico entre dos guías de onda no introduce un signo negativo asimétrico como $H$, sino un desfase de $\pi/2$ ($i$) en toda reflexión o acoplamiento cruzado:
+\[
+B = \frac{1}{\sqrt{2}} \begin{pmatrix} 1 & i \\ i & 1 \end{pmatrix}.
+\]
+Comprobamos $B^\dagger B = \frac{1}{2}\begin{pmatrix} 1 & -i \\ -i & 1 \end{pmatrix}\begin{pmatrix} 1 & i \\ i & 1 \end{pmatrix} = \frac{1}{2}\begin{pmatrix} 2 & 0 \\ 0 & 2 \end{pmatrix} = I_2$, así que $B \in \U(2)$. Si evaluamos el interferómetro $B\,\Phi(\varphi)\,B\,e_0$, obtenemos:
+\begin{align*}
+B\,\Phi(\varphi)\,B\,e_0
+&= \frac{1}{2}\begin{pmatrix} 1 & i \\ i & 1 \end{pmatrix}\begin{pmatrix} 1 \\ i e^{i\varphi} \end{pmatrix}
+= \frac{1}{2}\begin{pmatrix} 1 - e^{i\varphi} \\ i(1 + e^{i\varphi}) \end{pmatrix} \\
+&\implies P_B(0) = \sin^2\!\left(\frac{\varphi}{2}\right), \qquad P_B(1) = \cos^2\!\left(\frac{\varphi}{2}\right).
+\end{align*}
+Para $\varphi = 0$, la simetría de $B$ envía $100\%$ de la señal al puerto opuesto $D_1$ ($B^2 = i X$), desplazando las franjas exactamente en $\pi$ respecto a Hadamard!
+\end{examplebox}
+
+\manualsubsection{Síntesis Conceptual y Puente hacia \texttt{src/qclab/amplitudes.py}}
+
+En una sola sesión hemos construido desde la probabilidad elemental cuatro pilares que sostendrán todo el programa:
+\begin{enumerate}
+    \item La transición de normas $\ell_1$ ($\Simplex_{d-1}$, sin cancelación) a normas $\ell_2$ ($S^{d-1}$ / $\C^d$, con interferencia).
+    \item El papel de los complejos $\C \hookrightarrow \mathcal{M}_{2\times 2}(\R)$ como la estructura mínima que permite fases continuas $\U(1) \cong \SO(2)$ sin pérdida de norma.
+    \item La regla de Born $P(j) = \lvert\psi_j\rvert^2$ y la irrelevancia física de la fase global frente a la fase relativa.
+    \item El grupo unitario $\U(d) = \{U : U^\dagger U = I_d\}$ como familia exacta de evoluciones cerradas reversibles.
+\end{enumerate}
+
+Antes de pasar a la \textbf{Sesión 02} (donde generalizaremos esta estructura a espacios de Hilbert de dimensión arbitraria $d$ y dualidad de Dirac), consolida estos conceptos resolviendo \texttt{Tarea\_01.pdf}, implementando las cinco funciones núcleo en \texttt{src/qclab/amplitudes.py} hasta superar \texttt{pytest tests/test\_s01\_amplitudes.py -v}, y ejecutando \texttt{Lab\_01.ipynb}.
+
+\end{document}

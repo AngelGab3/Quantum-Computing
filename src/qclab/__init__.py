@@ -1,5 +1,6 @@
 """qclab: Motor físico-matemático y visualización para computación cuántica."""
 
+from qclab import amplitudes, viz
 from qclab.viz import (
     AMBER_ACC,
     BLACK_MAIN,
@@ -12,20 +13,20 @@ from qclab.viz import (
     TURQ_BG,
     TURQ_BRIGHT,
     apply_qclab_style,
-    binomial_confidence_band,
-    bloch_vector,
-    density_amplitude_phase,
+    draw_phasor,
     phase_colormap,
-    plot_bloch_ball,
-    plot_density_phase,
-    plot_shot_convergence,
-    state_to_density_matrix,
+    plot_interference_fringes,
+    plot_matrix_phase,
+    plot_simplex_vs_amplitudes,
+    setup_argand_axes,
 )
 
 __version__ = "0.1.0"
 
 __all__ = [
     "__version__",
+    "viz",
+    "amplitudes",
     "BLACK_MAIN",
     "TURQ_ACC",
     "TURQ_BRIGHT",
@@ -38,11 +39,9 @@ __all__ = [
     "AMBER_ACC",
     "apply_qclab_style",
     "phase_colormap",
-    "state_to_density_matrix",
-    "bloch_vector",
-    "density_amplitude_phase",
-    "binomial_confidence_band",
-    "plot_density_phase",
-    "plot_bloch_ball",
-    "plot_shot_convergence",
+    "setup_argand_axes",
+    "draw_phasor",
+    "plot_simplex_vs_amplitudes",
+    "plot_interference_fringes",
+    "plot_matrix_phase",
 ]

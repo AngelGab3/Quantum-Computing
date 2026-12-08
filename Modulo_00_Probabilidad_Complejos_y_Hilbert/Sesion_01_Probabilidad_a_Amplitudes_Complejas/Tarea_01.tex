@@ -1,0 +1,107 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{../../Common/qc_notes}
+\usepackage{../../Common/qc_macros}
+
+\begin{document}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{8pt}
+\color{blackmain}
+
+\assignmentheader{MÓDULO 00}{SESIÓN 01}{Tarea 01: De la Probabilidad Clásica a las Amplitudes Complejas}
+
+\noindent\textbf{Ritmo sugerido:}
+\begin{itemize}\itemsep2pt
+  \item \textbf{Día +1 (15 min):} Reconstruye en una hoja sin apuntes la demostración de por qué $\Simplex_1$ bloquea la interferencia y por qué $O^\top O = I$ exige $\C$ para un desfasador continuo.
+  \item \textbf{Día +3 (35 min):} Partes A y B (símplex estocástico, divisor dieléctrico $B$ y cálculo de franjas).
+  \item \textbf{Día +5 (30 min):} Partes C y D (inmersión matricial $\C \hookrightarrow \mathcal{M}_{2\times 2}(\R)$, implementación \emph{Quantum TDD} en \texttt{src/qclab/amplitudes.py} y \texttt{Lab\_01.ipynb}). Registra tu confianza ($1\text{--}3$) antes de verificar cada problema.
+\end{itemize}
+
+% =============================================================================
+\manualsection[Parte A: Símplex e Isometrías]{Parte A: Geometría del Símplex Clásico e Isometrías (30\%)}
+
+\begin{problembox}{Problema 1: Contracción en $\Simplex_1$ frente a Rotaciones en $S^1$}
+Considera la familia simétrica de matrices estocásticas dependiente del parámetro de mezcla $p \in [0, 1]$ y la familia de rotaciones reales $R(\theta) \in \SO(2)$:
+\[
+M(p) = \begin{pmatrix} 1 - p & p \\ p & 1 - p \end{pmatrix}, \qquad
+R(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}.
+\]
+
+\begin{center}
+\begin{tikzpicture}[scale=0.9]
+    \begin{scope}[xshift=-3.6cm]
+        \draw[-{Stealth[length=2mm]}, color=graymuted] (-0.2,0) -- (2.1,0) node[right, font=\scriptsize] {$p_0$};
+        \draw[-{Stealth[length=2mm]}, color=graymuted] (0,-0.2) -- (0,2.0) node[above, font=\scriptsize] {$p_1$};
+        \draw[thick, dashed, color=graymuted] (1.6,0) -- (0,1.6);
+        \draw[line width=2pt, color=turqacc] (1.2,0.4) -- (0.4,1.2);
+        \fill[turqacc] (1.2,0.4) circle (2.2pt);
+        \fill[turqacc] (0.4,1.2) circle (2.2pt);
+        \node[font=\footnotesize\bfseries] at (0.9,-0.55) {Imagen $M(p)\Simplex_1$};
+    \end{scope}
+    \begin{scope}[xshift=3.4cm]
+        \draw[-{Stealth[length=2mm]}, color=graymuted] (-1.2,0) -- (1.3,0) node[right, font=\scriptsize] {$\alpha_0$};
+        \draw[-{Stealth[length=2mm]}, color=graymuted] (0,-1.2) -- (0,1.3) node[above, font=\scriptsize] {$\alpha_1$};
+        \draw[thick, color=navyaccent] (0,0) circle (0.95cm);
+        \draw[-{Stealth[length=2mm]}, thick, color=turqacc] (0,0) -- (0.95,0);
+        \draw[-{Stealth[length=2mm]}, thick, color=roseaccent] (0,0) -- (0.67,0.67);
+        \draw[->, color=roseaccent] (0.42,0) arc (0:45:0.42) node[midway, right, font=\scriptsize] {$\theta$};
+        \node[font=\footnotesize\bfseries] at (0,-1.55) {Isometría $R(\theta)S^1 = S^1$};
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=(\alph*)]
+    \item Calcula el determinante $\det M(p)$ y los dos puntos extremos $M(p)e_0$ y $M(p)e_1$. ¿Para qué valores de $p$ es invertible $M(p)$ dentro de la familia de matrices estocásticas?
+    \item Calcula $M(p)^k$ por diagonalización (o inducción usando la base $\{e_0 + e_1, e_0 - e_1\}$) y demuestra que si $p \in (0, 1)$, entonces $\lim_{k\to\infty} M(p)^k e_0 = (\frac{1}{2}, \frac{1}{2})^\top$.
+    \item Contrasta con $R(\theta)$: halla un ángulo $\theta$ tal que aplicando $R(\theta)$ a $e_0$ se obtengan probabilidades $(1/2, 1/2)$, y calcula qué ocurre al aplicar $R(\theta)^2 e_0$ y $R(\theta)^8 e_0$.
+\end{enumerate}
+\end{problembox}
+
+% =============================================================================
+\manualsection[Parte B: Álgebra Unitaria]{Parte B: Estructura Algebraica y Divisor Dieléctrico (30\%)}
+
+\begin{problembox}{Problema 2: Divisor Dieléctrico Simétrico frente a Hadamard}
+En óptica cuántica, un acoplador direccional $50/50$ simétrico se describe por:
+\[
+B = \frac{1}{\sqrt{2}} \begin{pmatrix} 1 & i \\ i & 1 \end{pmatrix}.
+\]
+\begin{enumerate}[label=(\alph*)]
+    \item Verifica explícitamente que $B \in \U(2)$ calculando $B^\dagger B$, y encuentra su matriz inversa $B^{-1}$. ¿Coincide $B^{-1}$ con $B$, como ocurría para Hadamard $H$?
+    \item Calcula $B^2$ y el vector final $\psi_{\text{out}} = B\,\Phi(\varphi)\,B\,e_0$ donde $\Phi(\varphi) = \diag(1, e^{i\varphi})$.
+    \item Calcula explícitamente $P_B(0 \mid \varphi)$ y $P_B(1 \mid \varphi)$ y explica físicamente por qué para $\varphi = 0$ toda la intensidad emerge por el puerto $1$ y ninguna por el puerto $0$.
+\end{enumerate}
+\end{problembox}
+
+% =============================================================================
+\manualsection[Parte C: Síntesis en $\mathcal{M}_{2\times 2}(\R)$]{Parte C: Inmersión $\C \hookrightarrow \mathcal{M}_{2\times 2}(\R)$ y Raíces de Fase (25\%)}
+
+\begin{problembox}[navyaccent]{Problema 3: Raíces Fraccionarias del Desfasador de Media Onda}
+En la Sección 3 de \texttt{Lectura\_01.pdf} vimos que el desfasador de media onda $\Phi(\pi) = \diag(1, -1)$ admite potencias continuas sobre $\C$, tales como:
+\[
+S \equiv \Phi(\pi/2) = \begin{pmatrix} 1 & 0 \\ 0 & i \end{pmatrix}, \qquad
+T \equiv \Phi(\pi/4) = \begin{pmatrix} 1 & 0 \\ 0 & e^{i\pi/4} \end{pmatrix}.
+\]
+\begin{enumerate}[label=(\alph*)]
+    \item Verifica que $T^2 = S$, $S^2 = \Phi(\pi)$ y $T^8 = I_2$.
+    \item Usando la inmersión real $\mathcal{M}(x, y) = \begin{pmatrix} x & -y \\ y & x \end{pmatrix}$, traduce el segundo elemento diagonal $e^{i\pi/4}$ de $T$ a una matriz real $2\times 2$ y comprueba directamente por multiplicación matricial real que $\mathcal{M}(e^{i\pi/4})^4 = -I_2$.
+    \item Supón que alguien sustituye cada entrada compleja $\alpha_k \in \C$ por su bloque real $2\times 2$. ¿Por qué la matriz $4\times 4$ en bloques resultante para $T$ sigue perteneciendo a $\Orth(4)$ pero \textbf{no} es diagonal en $\R^4$?
+\end{enumerate}
+\end{problembox}
+
+% =============================================================================
+\manualsection[Parte D: Quantum TDD y Lab 01]{Parte D: Quantum TDD y Ruido de Fase en \texttt{Lab\_01.ipynb} (15\%)}
+
+\begin{problembox}[pureblack]{Problema 4: Lavado de Interferencia y Transición Clásica}
+Supón que en el interferómetro de Mach-Zehnder $H\,\Phi(\varphi)\,H\,e_0$ la fase relativa fluctúa de un disparo a otro como una variable aleatoria uniforme $\varphi \sim \mathcal{U}(-\Delta, \Delta)$ con $\Delta \in (0, \pi]$.
+\begin{enumerate}[label=(\alph*)]
+    \item Antes de ejecutar \texttt{Lab\_01.ipynb}, integra analíticamente el valor esperado $\overline{P}(0 \mid \Delta) = \frac{1}{2\Delta}\int_{-\Delta}^{\Delta} \cos^2(\varphi/2)\,d\varphi$ y demuestra que:
+    \[
+    \overline{P}(0 \mid \Delta) = \frac{1}{2}\!\left(1 + \frac{\sin\Delta}{\Delta}\right).
+    \]
+    Evalúa el límite cuando $\Delta \to 0$ (coherencia perfecta) y cuando $\Delta = \pi$ (pérdida total de información de fase).
+    \item Completa las $5$ funciones núcleo de \texttt{src/qclab/amplitudes.py} hasta que \texttt{pytest tests/test\_s01\_amplitudes.py -v} pase al $100\%$, y contrasta tu fórmula analítica con la simulación Monte Carlo en \texttt{Lab\_01.ipynb}.
+\end{enumerate}
+\end{problembox}
+
+\end{document}

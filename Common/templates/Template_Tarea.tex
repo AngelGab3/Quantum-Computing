@@ -1,0 +1,57 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{../../Common/qc_notes}
+\usepackage{../../Common/qc_macros}
+
+\begin{document}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{8pt}
+\color{blackmain}
+
+\assignmentheader{MÓDULO XX}{SESIÓN YY}{Tarea YY: Título Disciplinar}
+
+\noindent\textbf{Ritmo sugerido:}
+\begin{itemize}\itemsep2pt
+  \item \textbf{Día +1 (15 min):} Resumen visual de una página a mano y $5$ tarjetas conceptuales sin apuntes.
+  \item \textbf{Día +3 (35 min):} Partes A y B (construcción geométrica y demostración algebraica del tema actual).
+  \item \textbf{Día +5 (30 min):} Partes C y D (síntesis intercalada, implementación \emph{Quantum TDD} en \texttt{src/qclab/} y \texttt{Lab\_YY.ipynb}). Registra tu confianza ($1\text{--}3$) antes de verificar cada problema.
+\end{itemize}
+
+% =============================================================================
+\manualsection[Parte A: Construcción Visual]{Parte A: Construcción Visual y Geométrica (30\%)}
+
+\begin{problembox}{Problema 1: Título del Problema Visual}
+Planteamiento que exija dibujar primero y traducir entre diagrama y ecuación.
+\begin{enumerate}[label=(\alph*)]
+  \item Inciso de dibujo generativo o análisis geométrico.
+  \item Inciso de verificación en un caso concreto.
+\end{enumerate}
+\end{problembox}
+
+% =============================================================================
+\manualsection[Parte B: Estructura Algebraica]{Parte B: Estructura Algebraica y Demostración (30\%)}
+
+\begin{problembox}{Problema 2: Título del Problema Formal}
+Demostración guiada o cálculo con matrices $2\times 2$ y operadores.
+\begin{enumerate}[label=(\alph*)]
+  \item Desarrollo simbólico.
+  \item Interpretación física del invariante obtenido.
+\end{enumerate}
+\end{problembox}
+
+% =============================================================================
+\manualsection[Parte C: Síntesis Intercalada]{Parte C: Práctica Intercalada y Síntesis (25\%)}
+
+\begin{problembox}[navyaccent]{Problema 3: Problema de Síntesis (Sin Pista de Herramienta)}
+Problema que integra herramientas de sesiones previas sin indicar explícitamente qué teorema o técnica usar.
+\end{problembox}
+
+% =============================================================================
+\manualsection[Parte D: Cómputo y Quantum TDD]{Parte D: Exploración Computacional en \texttt{Lab\_YY.ipynb} (15\%)}
+
+\begin{problembox}[pureblack]{Problema 4: Predicción, Implementación y Contraste Numérico}
+Registra tu predicción analítica antes de completar los bloques \texttt{\# TODO} de \texttt{Lab\_YY.ipynb} y supera la suite \texttt{pytest} correspondiente.
+\end{problembox}
+
+\end{document}

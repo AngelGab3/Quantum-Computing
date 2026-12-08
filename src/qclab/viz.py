@@ -1,11 +1,7 @@
-"""Visualización científica e invariantes geométricos para ``qclab``.
+"""Visualización científica y primitivas geométricas para ``qclab``.
 
-Sincronizado con la paleta «Turquesa Cuántico» de ``notes/common/qc_notes.sty``
-y las definiciones de ``docs/CONVENTIONS.md``.
-
-Las cuatro funciones núcleo del cálculo físico-matemático quedan declaradas con
-contratos estrictos (``NotImplementedError``) para ser completadas bajo el
-flujo de *Quantum TDD* (``pytest tests/test_phase0_viz.py``).
+Sincronizado con la paleta «Turquesa Cuántico» de ``Common/qc_notes.sty``
+y las definiciones de ``CONVENCIONES_MATEMATICAS.md``.
 """
 
 from __future__ import annotations
@@ -17,8 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from cycler import cycler
 from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Rectangle
-from mpl_toolkits.mplot3d import Axes3D  # noqa: F401
+from matplotlib.patches import Circle, Rectangle
 
 # ============ PALETA EDITORIAL: TURQUESA CUÁNTICO & PAPEL CÁLIDO ============
 BLACK_MAIN = "#1A1A1A"
@@ -69,12 +64,7 @@ def apply_qclab_style(dpi: int = 120) -> None:
 
 
 def phase_colormap() -> mpl.colors.Colormap:
-    """Devuelve un mapa cromático cíclico continuo para fases en ``[-pi, pi]``.
-
-    - ``-pi`` y ``+pi`` coinciden en carmesí (``ROSE_ACC``) para evitar cortes.
-    - ``0`` se ancla en turquesa profundo (``TURQ_ACC``).
-    - ``-pi/2`` y ``+pi/2`` pasan por azul marino (``NAVY_ACC``) y ámbar (``AMBER_ACC``).
-    """
+    """Devuelve un mapa cromático cíclico continuo para fases en ``[-pi, pi]``."""
     anchors = [
         ROSE_ACC,    # -pi
         NAVY_ACC,    # -pi/2
@@ -85,161 +75,212 @@ def phase_colormap() -> mpl.colors.Colormap:
     return LinearSegmentedColormap.from_list("qclab_phase", anchors, N=256)
 
 
-# ============================================================================
-# NÚCLEO CON FRICCIÓN COGNITIVA (COMPLETAR Y VALIDAR CON `pytest`)
-# ============================================================================
+def setup_argand_axes(
+    ax: plt.Axes | None = None,
+    lim: float = 1.35,
+    title: str = "",
+    unit_circle: bool = True,
+) -> plt.Axes:
+    """Crea o formatea ejes del plano complejo C con círculo unitario U(1)."""
+    apply_qclab_style()
+    if ax is None:
+        _, ax = plt.subplots(figsize=(5.0, 5.0))
+    ax.set_xlim(-lim, lim)
+    ax.set_ylim(-lim, lim)
+    ax.set_aspect("equal", adjustable="box")
+    ax.axhline(0.0, color=GRAY_MUTED, lw=0.9, alpha=0.6, zorder=1)
+    ax.axvline(0.0, color=GRAY_MUTED, lw=0.9, alpha=0.6, zorder=1)
+    if unit_circle:
+        circle = Circle(
+            (0.0, 0.0),
+            1.0,
+            facecolor="none",
+            edgecolor=GRAY_MUTED,
+            linestyle="--",
+            linewidth=1.1,
+            alpha=0.75,
+            zorder=2,
+        )
+        ax.add_patch(circle)
+    ax.set_xlabel(r"$\operatorname{Re}(z)$")
+    ax.set_ylabel(r"$\operatorname{Im}(z)$")
+    if title:
+        ax.set_title(title, pad=9)
+    return ax
 
 
-def state_to_density_matrix(state: np.ndarray, atol: float = 1e-10) -> np.ndarray:
-    """Convierte un ket ``|psi>`` en ``|psi><psi|`` o valida una matriz ``rho``.
-
-    Parámetros
-    ----------
-    state : np.ndarray
-        - Ket 1D de forma ``(d,)`` o vector columna ``(d, 1)`` (debe estar
-          normalizado con ``||psi||_2 == 1`` dentro de ``atol``), o bien
-        - Matriz cuadrada de densidad ``(d, d)``.
-    atol : float
-        Tolerancia numérica para hermiticidad, norma y traza.
-
-    Devuelve
-    --------
-    np.ndarray
-        Matriz de densidad compleja de forma ``(d, d)`` con ``dtype=complex``.
-
-    Lanza
-    -----
-    ValueError
-        Si la dimensión es inválida, el ket no está normalizado, ``rho`` no es
-        hermítica (``||rho - rho^dagger||_F > atol``) o ``|Tr(rho) - 1| > atol``.
-    """
-    raise NotImplementedError(
-        "Implementa state_to_density_matrix(state, atol): promueve kets a |psi><psi| "
-        "y valida forma cuadrada, hermiticidad y Tr(rho) == 1."
+def draw_phasor(
+    ax: plt.Axes,
+    z: complex,
+    origin: complex = 0j,
+    color: str = TURQ_ACC,
+    label: str | None = None,
+    lw: float = 2.2,
+    ls: str = "-",
+) -> None:
+    """Dibuja un número complejo ``z`` como vector fasorial desde ``origin``."""
+    ox, oy = float(np.real(origin)), float(np.imag(origin))
+    dx, dy = float(np.real(z)), float(np.imag(z))
+    ax.annotate(
+        "",
+        xy=(ox + dx, oy + dy),
+        xytext=(ox, oy),
+        arrowprops=dict(
+            arrowstyle="-|>,head_length=0.52,head_width=0.30",
+            color=color,
+            lw=lw,
+            ls=ls,
+            shrinkA=0,
+            shrinkB=0,
+        ),
+        zorder=4,
     )
+    if label:
+        ax.text(
+            ox + dx * 1.08,
+            oy + dy * 1.08,
+            label,
+            color=color,
+            fontsize=10.0,
+            fontweight="bold",
+            ha="center",
+            va="center",
+            zorder=5,
+        )
 
 
-def bloch_vector(state: np.ndarray) -> np.ndarray:
-    """Calcula el vector de Bloch ``r = (Tr(rho X), Tr(rho Y), Tr(rho Z))`` en R^3.
+def plot_simplex_vs_amplitudes(
+    prob_vecs: Sequence[np.ndarray | Sequence[float]],
+    amp_vecs: Sequence[np.ndarray | Sequence[float]],
+    labels_p: Sequence[str] | None = None,
+    labels_a: Sequence[str] | None = None,
+) -> tuple[plt.Figure, tuple[plt.Axes, plt.Axes]]:
+    """Compara el símplex clásico Delta_1 (norma l_1) frente al círculo S^1 (norma l_2)."""
+    apply_qclab_style()
+    fig, (ax_p, ax_a) = plt.subplots(1, 2, figsize=(10.4, 4.7))
 
-    Parámetros
-    ----------
-    state : np.ndarray
-        Estado cuántico de 1 qubit (ket de dimensión 2 o matriz de densidad 2x2).
+    # Panel izquierdo: Símplex l_1 en R_+^2
+    ax_p.plot([0.0, 1.0], [1.0, 0.0], color=TURQ_ACC, lw=2.4, label=r"$\Delta_1:\ p_0 + p_1 = 1$")
+    ax_p.fill([0.0, 1.0, 0.0], [0.0, 0.0, 1.0], color=TURQ_BG, alpha=0.55)
+    palette = [NAVY_ACC, ROSE_ACC, AMBER_ACC, TURQ_ACC, BLACK_MAIN]
+    for idx, p in enumerate(prob_vecs):
+        arr = np.asarray(p, dtype=float).ravel()
+        col = palette[idx % len(palette)]
+        lbl = labels_p[idx] if labels_p is not None and idx < len(labels_p) else None
+        ax_p.scatter([arr[0]], [arr[1]], color=col, s=55, zorder=5, label=lbl)
+    ax_p.set_xlim(-0.15, 1.25)
+    ax_p.set_ylim(-0.15, 1.25)
+    ax_p.set_aspect("equal", adjustable="box")
+    ax_p.axhline(0.0, color=GRAY_MUTED, lw=0.8, alpha=0.5)
+    ax_p.axvline(0.0, color=GRAY_MUTED, lw=0.8, alpha=0.5)
+    ax_p.set_xlabel(r"$p_0$")
+    ax_p.set_ylabel(r"$p_1$")
+    ax_p.set_title(r"Espacio Clásico $\Delta_1$ ($\|p\|_1 = 1,\ p_j \geq 0$)")
+    ax_p.legend(loc="upper right", fontsize=8.5)
 
-    Devuelve
-    --------
-    np.ndarray
-        Arreglo real (``float64``) de forma ``(3,)`` con ``||r|| <= 1``.
+    # Panel derecho: Círculo unitario l_2 en R^2
+    theta = np.linspace(0.0, 2.0 * np.pi, 300)
+    ax_a.plot(np.cos(theta), np.sin(theta), color=TURQ_ACC, lw=2.2, label=r"$S^1:\ \alpha_0^2 + \alpha_1^2 = 1$")
+    ax_a.axhline(0.0, color=GRAY_MUTED, lw=0.8, alpha=0.5)
+    ax_a.axvline(0.0, color=GRAY_MUTED, lw=0.8, alpha=0.5)
+    for idx, a in enumerate(amp_vecs):
+        arr = np.asarray(a, dtype=float).ravel()
+        col = palette[idx % len(palette)]
+        lbl = labels_a[idx] if labels_a is not None and idx < len(labels_a) else None
+        ax_a.annotate(
+            "",
+            xy=(arr[0], arr[1]),
+            xytext=(0.0, 0.0),
+            arrowprops=dict(arrowstyle="-|>,head_length=0.48,head_width=0.28", color=col, lw=2.0),
+            zorder=4,
+        )
+        ax_a.scatter([arr[0]], [arr[1]], color=col, s=42, zorder=5, label=lbl)
+    ax_a.set_xlim(-1.3, 1.3)
+    ax_a.set_ylim(-1.3, 1.3)
+    ax_a.set_aspect("equal", adjustable="box")
+    ax_a.set_xlabel(r"$\alpha_0$")
+    ax_a.set_ylabel(r"$\alpha_1$")
+    ax_a.set_title(r"Amplitudes Reales $S^1$ ($\|\alpha\|_2 = 1$)")
+    ax_a.legend(loc="upper right", fontsize=8.5)
 
-    Lanza
-    -----
-    ValueError
-        Si el estado no corresponde a 1 qubit (``d != 2``) o es inválido.
-    """
-    raise NotImplementedError(
-        "Implementa bloch_vector(state): valida con state_to_density_matrix, "
-        "comprueba d == 2 y calcula r_k = Re(Tr(rho @ sigma_k))."
-    )
-
-
-def density_amplitude_phase(
-    state: np.ndarray, phase_tol: float = 1e-12
-) -> tuple[np.ndarray, np.ndarray]:
-    """Descompone ``rho`` en matrices de magnitud ``|rho_jk|`` y fase ``arg(rho_jk)``.
-
-    Para evitar ruido visual por errores de redondeo cuando ``rho_jk ~ 0``,
-    cualquier entrada con ``|rho_jk| < phase_tol`` debe reportar fase ``0.0``.
-
-    Parámetros
-    ----------
-    state : np.ndarray
-        Ket o matriz de densidad válida de dimensión ``d``.
-    phase_tol : float
-        Umbral debajo del cual la fase se fija en ``0.0``.
-
-    Devuelve
-    --------
-    tuple[np.ndarray, np.ndarray]
-        ``(magnitudes, phases)``, ambos ``float64`` de forma ``(d, d)``, con
-        ``magnitudes >= 0`` y ``phases`` en ``[-pi, pi]``.
-    """
-    raise NotImplementedError(
-        "Implementa density_amplitude_phase(state, phase_tol): calcula magnitudes "
-        "np.abs(rho) y fases np.angle(rho) enmascaradas a 0.0 si |rho_jk| < phase_tol."
-    )
-
-
-def binomial_confidence_band(
-    shots: np.ndarray | Sequence[int], p_true: float, z: float = 1.96
-) -> tuple[np.ndarray, np.ndarray]:
-    """Calcula la banda gaussiana ``p_true +- z * sqrt(p_true*(1-p_true)/N)``.
-
-    Parámetros
-    ----------
-    shots : array_like
-        Arreglo 1D de enteros positivos con el número de mediciones ``N``.
-    p_true : float
-        Probabilidad teórica exacta en ``[0, 1]``.
-    z : float
-        Cuantil normal (``1.96`` corresponde al 95% de confianza).
-
-    Devuelve
-    --------
-    tuple[np.ndarray, np.ndarray]
-        ``(lower, upper)`` recortados al intervalo físico ``[0.0, 1.0]``.
-
-    Lanza
-    -----
-    ValueError
-        Si ``p_true`` está fuera de ``[0, 1]`` o algún ``N <= 0``.
-    """
-    raise NotImplementedError(
-        "Implementa binomial_confidence_band(shots, p_true, z): valida entradas y "
-        "devuelve (lower, upper) recortados con np.clip(..., 0.0, 1.0)."
-    )
+    plt.tight_layout()
+    return fig, (ax_p, ax_a)
 
 
-# ============================================================================
-# PRIMITIVAS GRÁFICAS REUTILIZABLES (BOILERPLATE RESUELTO)
-# ============================================================================
+def plot_interference_fringes(
+    phases: np.ndarray | Sequence[float],
+    probs_0: np.ndarray | Sequence[float],
+    probs_1: np.ndarray | Sequence[float],
+    classical_ref: float | None = 0.5,
+    title: str = "Franjas de Interferencia",
+    ax: plt.Axes | None = None,
+) -> plt.Axes:
+    """Grafica ``P(0)`` y ``P(1)`` frente a la fase relativa y el límite clásico."""
+    apply_qclab_style()
+    ph = np.asarray(phases, dtype=float)
+    p0 = np.asarray(probs_0, dtype=float)
+    p1 = np.asarray(probs_1, dtype=float)
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(6.8, 4.0))
+
+    ax.plot(ph, p0, color=TURQ_ACC, lw=2.3, label=r"$P(0)$ cuántico")
+    ax.plot(ph, p1, color=NAVY_ACC, lw=2.1, ls="-.", label=r"$P(1)$ cuántico")
+    if classical_ref is not None:
+        ax.axhline(
+            classical_ref,
+            color=ROSE_ACC,
+            lw=1.6,
+            ls="--",
+            label=rf"Límite clásico sin fase ($p={classical_ref:.2f}$)",
+        )
+    ax.set_xlim(float(np.min(ph)), float(np.max(ph)))
+    ax.set_ylim(-0.04, 1.06)
+    ax.set_xticks([0.0, np.pi / 2, np.pi, 3 * np.pi / 2, 2 * np.pi])
+    ax.set_xticklabels([r"$0$", r"$\pi/2$", r"$\pi$", r"$3\pi/2$", r"$2\pi$"])
+    ax.set_xlabel(r"Fase relativa $\varphi$")
+    ax.set_ylabel("Probabilidad de detección")
+    if title:
+        ax.set_title(title, pad=9)
+    ax.legend(loc="best")
+    return ax
 
 
-def _default_basis_labels(dim: int) -> list[str]:
-    """Genera etiquetas ``|0...0>`` en orden big-endian para ``dim = 2^n``."""
-    n_qubits = int(round(np.log2(dim)))
-    if 2**n_qubits == dim and n_qubits >= 1:
-        return [rf"$|{i:0{n_qubits}b}\rangle$" for i in range(dim)]
-    return [rf"$|{i}\rangle$" for i in range(dim)]
-
-
-def plot_density_phase(
-    state: np.ndarray,
-    basis_labels: Sequence[str] | None = None,
+def plot_matrix_phase(
+    matrix: np.ndarray,
+    row_labels: Sequence[str] | None = None,
+    col_labels: Sequence[str] | None = None,
     title: str = "",
     ax: plt.Axes | None = None,
     show_colorbar: bool = True,
+    phase_tol: float = 1e-12,
 ) -> plt.Axes:
-    """Dibuja un diagrama Hinton-Fase para ``rho`` (tamaño = ``|rho_jk|``, color = ``arg``)."""
+    """Diagrama Hinton-Fase para matrices complejas: área ~ |M_jk| y color = arg(M_jk)."""
     apply_qclab_style()
-    mags, phases = density_amplitude_phase(state)
-    dim = mags.shape[0]
-    labels = list(basis_labels) if basis_labels is not None else _default_basis_labels(dim)
+    mat = np.asarray(matrix, dtype=complex)
+    if mat.ndim != 2:
+        raise ValueError(f"Se esperaba una matriz 2D, se recibió shape={mat.shape}.")
+    n_rows, n_cols = mat.shape
+    mags = np.abs(mat)
+    phases = np.where(mags >= phase_tol, np.angle(mat), 0.0)
+
+    r_lbls = list(row_labels) if row_labels is not None else [str(i) for i in range(n_rows)]
+    c_lbls = list(col_labels) if col_labels is not None else [str(j) for j in range(n_cols)]
 
     if ax is None:
-        _, ax = plt.subplots(figsize=(5.4, 4.6))
+        _, ax = plt.subplots(figsize=(5.0, 4.2))
 
     cmap = phase_colormap()
     norm = mpl.colors.Normalize(vmin=-np.pi, vmax=np.pi)
     max_mag = max(float(np.max(mags)), 1e-12)
 
     ax.set_facecolor(CREAM_BG)
-    for row in range(dim):
-        for col in range(dim):
+    for row in range(n_rows):
+        for col in range(n_cols):
             mag = float(mags[row, col])
-            if mag <= 1e-12:
+            if mag < phase_tol:
                 continue
-            size = 0.86 * (mag / max_mag)
+            size = 0.84 * (mag / max_mag)
             color = cmap(norm(float(phases[row, col])))
             rect = Rectangle(
                 (col - size / 2.0, row - size / 2.0),
@@ -247,20 +288,20 @@ def plot_density_phase(
                 size,
                 facecolor=color,
                 edgecolor=BLACK_MAIN,
-                linewidth=0.45,
+                linewidth=0.5,
                 zorder=3,
             )
             ax.add_patch(rect)
 
-    ax.set_xlim(-0.5, dim - 0.5)
-    ax.set_ylim(dim - 0.5, -0.5)
+    ax.set_xlim(-0.5, n_cols - 0.5)
+    ax.set_ylim(n_rows - 0.5, -0.5)
     ax.set_aspect("equal", adjustable="box")
-    ax.set_xticks(range(dim))
-    ax.set_xticklabels(labels)
-    ax.set_yticks(range(dim))
-    ax.set_yticklabels(labels)
-    ax.set_xticks(np.arange(-0.5, dim, 1), minor=True)
-    ax.set_yticks(np.arange(-0.5, dim, 1), minor=True)
+    ax.set_xticks(range(n_cols))
+    ax.set_xticklabels(c_lbls)
+    ax.set_yticks(range(n_rows))
+    ax.set_yticklabels(r_lbls)
+    ax.set_xticks(np.arange(-0.5, n_cols, 1), minor=True)
+    ax.set_yticks(np.arange(-0.5, n_rows, 1), minor=True)
     ax.grid(which="minor", color=GRAY_MUTED, linestyle="-", linewidth=0.5, alpha=0.35)
     ax.grid(which="major", visible=False)
     for spine in ("top", "right", "bottom", "left"):
@@ -268,7 +309,7 @@ def plot_density_phase(
         ax.spines[spine].set_color(GRAY_MUTED)
 
     if title:
-        ax.set_title(title, pad=10)
+        ax.set_title(title, pad=9)
 
     if show_colorbar:
         sm = mpl.cm.ScalarMappable(cmap=cmap, norm=norm)
@@ -276,110 +317,6 @@ def plot_density_phase(
         cbar = ax.figure.colorbar(sm, ax=ax, fraction=0.046, pad=0.04)
         cbar.set_ticks([-np.pi, -np.pi / 2, 0.0, np.pi / 2, np.pi])
         cbar.set_ticklabels([r"$-\pi$", r"$-\pi/2$", r"$0$", r"$\pi/2$", r"$\pi$"])
-        cbar.set_label(r"Fase $\arg(\rho_{jk})$")
+        cbar.set_label(r"Fase $\arg(M_{jk})$")
 
-    return ax
-
-
-def plot_bloch_ball(
-    states: np.ndarray | Sequence[np.ndarray],
-    labels: Sequence[str] | None = None,
-    colors: Sequence[str] | None = None,
-    title: str = "",
-    ax: plt.Axes | None = None,
-) -> plt.Axes:
-    """Dibuja la bola de Bloch 3D con uno o varios estados puros o mixtos."""
-    apply_qclab_style()
-    if isinstance(states, np.ndarray) and (
-        states.ndim == 1 or (states.ndim == 2 and states.shape in ((2, 1), (2, 2)))
-    ):
-        state_list = [states]
-    else:
-        state_list = list(states)
-
-    if ax is None:
-        fig = plt.figure(figsize=(5.6, 5.4))
-        ax = fig.add_subplot(111, projection="3d")
-
-    ax.set_facecolor(CREAM_BG)
-    u = np.linspace(0, 2 * np.pi, 48)
-    v = np.linspace(0, np.pi, 24)
-    xs = np.outer(np.cos(u), np.sin(v))
-    ys = np.outer(np.sin(u), np.sin(v))
-    zs = np.outer(np.ones_like(u), np.cos(v))
-    ax.plot_surface(xs, ys, zs, color=TURQ_BG, alpha=0.22, edgecolor="none", zorder=0)
-    ax.plot_wireframe(
-        xs, ys, zs, rstride=4, cstride=6, color=GRAY_MUTED, alpha=0.18, linewidth=0.6
-    )
-
-    # Ejes cartesianos y polos cardinales
-    for vec, txt, pos in [
-        (([0, 0], [0, 0], [-1.15, 1.15]), r"$|0\rangle$", (0, 0, 1.24)),
-        (([-1.15, 1.15], [0, 0], [0, 0]), r"$|+\rangle$", (1.25, 0, 0)),
-        (([0, 0], [-1.15, 1.15], [0, 0]), r"$|+i\rangle$", (0, 1.25, 0)),
-    ]:
-        ax.plot(*vec, color=GRAY_MUTED, lw=0.9, ls="--", alpha=0.6)
-        ax.text(*pos, txt, color=BLACK_MAIN, fontsize=9.5, ha="center", va="center")
-    ax.text(0, 0, -1.25, r"$|1\rangle$", color=BLACK_MAIN, fontsize=9.5, ha="center", va="center")
-
-    palette = list(colors) if colors is not None else [TURQ_ACC, NAVY_ACC, ROSE_ACC, AMBER_ACC]
-    for idx, st in enumerate(state_list):
-        r = bloch_vector(st)
-        norm_r = float(np.linalg.norm(r))
-        col = palette[idx % len(palette)]
-        lbl = labels[idx] if labels is not None and idx < len(labels) else None
-        legend_lbl = f"{lbl} (|r|={norm_r:.2f})" if lbl else None
-        ax.quiver(
-            0, 0, 0, r[0], r[1], r[2],
-            color=col, linewidth=2.3, arrow_length_ratio=0.12, label=legend_lbl
-        )
-        ax.scatter([r[0]], [r[1]], [r[2]], color=col, s=36, zorder=5)
-
-    ax.set_xlim(-1.1, 1.1)
-    ax.set_ylim(-1.1, 1.1)
-    ax.set_zlim(-1.1, 1.1)
-    ax.set_box_aspect((1, 1, 1))
-    ax.set_axis_off()
-    ax.view_init(elev=22, azim=35)
-    if title:
-        ax.set_title(title, pad=8)
-    if labels is not None:
-        ax.legend(loc="upper left", frameon=True)
-    return ax
-
-
-def plot_shot_convergence(
-    shots: np.ndarray | Sequence[int],
-    empirical_freqs: np.ndarray | Sequence[float],
-    p_true: float,
-    label: str = "Frecuencia empírica",
-    title: str = "",
-    ax: plt.Axes | None = None,
-) -> plt.Axes:
-    """Grafica la convergencia de la regla de Born con banda de confianza del 95%."""
-    apply_qclab_style()
-    shots_arr = np.asarray(shots, dtype=float)
-    freqs_arr = np.asarray(empirical_freqs, dtype=float)
-    lower, upper = binomial_confidence_band(shots_arr, p_true=p_true, z=1.96)
-
-    if ax is None:
-        _, ax = plt.subplots(figsize=(6.8, 4.0))
-
-    ax.fill_between(
-        shots_arr,
-        lower,
-        upper,
-        color=TURQ_BRIGHT,
-        alpha=0.22,
-        label=r"Banda 95% ($\pm 1.96\,\sigma$)",
-    )
-    ax.axhline(p_true, color=NAVY_ACC, linestyle="--", linewidth=1.6, label=f"Teórico ($p={p_true:.3f}$)")
-    ax.plot(shots_arr, freqs_arr, color=TURQ_ACC, linewidth=1.9, label=label)
-    ax.set_xscale("log")
-    ax.set_ylim(-0.03, 1.03)
-    ax.set_xlabel("Número de disparos ($N$)")
-    ax.set_ylabel(r"Probabilidad estimada $\hat{p}_N$")
-    if title:
-        ax.set_title(title, pad=8)
-    ax.legend(loc="best")
     return ax
